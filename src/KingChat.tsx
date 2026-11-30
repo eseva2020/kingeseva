@@ -606,13 +606,13 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
           })
           .join('\n\n');
         replyText = teMode
-          ? `✅ **${question}** అర్హతకు సరిపోయే ప్రస్తుత ఉద్యోగాలు (${matched.length}):\n\n${listText}\n\n📲 దరఖాస్తు సహాయం & పూర్తి వివరాల కోసం మీ **పేరు (Name)** చెప్పండి (తర్వాత మొబైల్ నంబర్ అడిగి WhatsApp ద్వారా మా KING బృందానికి పంపిస్తాను). వద్దు అనుకుంటే **Cancel** అనండి.`
-          : `✅ Matching active jobs for **${question}** (${matched.length}):\n\n${listText}\n\n📲 To apply or get guidance on WhatsApp, please enter your **Name** (or type **Cancel** to skip).`;
+          ? `✅ **${question}** అర్హతకు సరిపోయే ప్రస్తుత ఉద్యోగాలు (${matched.length}):\n\n${listText}\n\n📲 వీటిలో మీకు ఆసక్తి ఉన్న పోస్టులకు దరఖాస్తు సహాయం కోసం మీ **పేరు (Name)** చెప్పండి:`
+          : `✅ Matching active jobs for **${question}** (${matched.length}):\n\n${listText}\n\n📲 To get application help and full details for these jobs, please share your **Name**:`;
         setContext([`Qualification: ${question}`, `Matched: ${top.map(u => u.title.en).join(', ')}`]);
       } else {
         replyText = teMode
-          ? `ప్రస్తుతం **${question}** అర్హతకు ప్రత్యేక నోటిఫికేషన్లు లేవు. కొత్తవి రాగానే అప్‌డేట్ చేయడానికి మీ **పేరు (Name)** చెప్పండి — WhatsApp ద్వారా మా KING బృందంతో కనెక్ట్ చేస్తాము (లేదా **Cancel** అనండి).`
-          : `No specific active openings matched **${question}** right now, but enter your **Name** to connect with our KING team on WhatsApp for upcoming alerts (or type **Cancel**).`;
+          ? `ప్రస్తుతం **${question}** అర్హతకు ప్రత్యేక నోటిఫికేషన్లు లేవు. కొత్తవి రాగానే ముందుగా మీకు సమాచారం అందించడానికి మీ **పేరు (Name)** చెప్పండి:`
+          : `No specific active openings matched **${question}** right now. Share your **Name** so our team can alert you as soon as matching jobs arrive:`;
         setContext([`Qualification: ${question}`]);
       }
       setSelected(jobSvc);
@@ -642,7 +642,7 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
         setMessages(m => [
           ...m,
           makeMessage('user', question, { private: true }),
-          makeMessage('ai', t(`Thank you, ${question}. What is your 10-digit mobile number? This goes only to KING for your enquiry.`, `ధన్యవాదాలు ${question} గారు. మీ 10-digit mobile number చెప్పగలరా? ఇది మీ enquiry కోసం KING వద్ద మాత్రమే ఉంటుంది.`), {
+          makeMessage('ai', t(`Thank you, ${question}! Please share your 10-digit mobile number so we can send you the application details:`, `ధన్యవాదాలు ${question} గారు! దరఖాస్తు వివరాలు & అప్‌డేట్స్ పంపడానికి మీ 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి:`), {
             private: true
           })
         ]);
