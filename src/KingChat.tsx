@@ -8,7 +8,7 @@ import { guideFor } from './document-guide';
 type Service = { id: number; service_name: string; slug?: string };
 type Message = { id: string; sender: 'user' | 'ai'; text: string; time: string; private?: boolean; service?: Service; context?: string[] };
 type Customer = { customer_name: string; mobile: string };
-type Step = 'idle' | 'name' | 'mobile' | 'confirm' | 'done';
+type Step = 'idle' | 'qualification' | 'name' | 'mobile' | 'confirm' | 'done';
 
 const consentVersion = 'gemini-chat-v1';
 const CONSENT_STORAGE_KEY = 'king-ai-consent-status';
@@ -27,7 +27,39 @@ const makeMessage = (sender: Message['sender'], text: string, extra: Partial<Mes
   ...extra
 });
 
-function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = []): { answer: string; matchedService: Service | null } {
+function filterUpdatesByQualification(qualText: string, updates: Update[]): Update[] {
+  const q = qualText.toLowerCase().trim();
+  const active = updates.filter(u => {
+    if (!u.lastDate) return true;
+    const ts = Date.parse(u.lastDate.length === 10 ? u.lastDate + 'T23:59:59+05:30' : u.lastDate);
+    return Number.isNaN(ts) || ts >= Date.now();
+  });
+
+  const isBTech = /b\.?\s*tech|b\.?\s*e\b|engineering|civil|mech|ece|eee|cse/i.test(q);
+  const isDiploma = /diploma|polytechnic/i.test(q);
+  const isITI = /\biti\b|trade/i.test(q);
+  const isPG = /\bpg\b|post\s*grad|m\.?\s*sc|m\.?\s*a\b|m\.?\s*com|m\.?\s*tech|master|ph\.?\s*d|\bnet\b|\bset\b/i.test(q);
+  const isBEd = /b\.?\s*ed|d\.?\s*el\.?\s*ed|d\.?\s*ed|\btet\b|teacher/i.test(q);
+  const isDegree = /degree|graduat|b\.?\s*sc|b\.?\s*com|b\.?\s*a\b|any\s*degree/i.test(q) || isBTech || isPG;
+  const isInter = /inter|10\+2|12th|intermediate/i.test(q) || isDegree || isDiploma;
+  const is10th = /10th|ssc|7th|matric|tenth/i.test(q) || isITI || isInter;
+
+  return active.filter(u => {
+    const text = `${u.title.en} ${u.eligibility.en} ${u.summary.en}`.toLowerCase();
+    if (u.category !== 'Government Jobs' && u.category !== 'Exams' && u.category !== 'Admissions') return false;
+    if (isBTech && /b\.?e\.?\/?b\.?tech|engineering|graduate|degree|10th|ssc/i.test(text)) return true;
+    if (isDiploma && /diploma|10th|ssc/i.test(text)) return true;
+    if (isITI && /\biti\b|10th|ssc/i.test(text)) return true;
+    if (isPG && /master|pg|ph\.?d|net|set|graduate|degree/i.test(text)) return true;
+    if (isBEd && /b\.?ed|d\.?el\.?ed|d\.?ed|tet/i.test(text)) return true;
+    if (isDegree && !isBTech && !isPG && /degree|graduate|graduation|b\.?ed|10th|ssc/i.test(text) && !/only.*b\.?e\.?\/?b\.?tech/i.test(text)) return true;
+    if (isInter && !isDegree && !isDiploma && /inter|10\+2|12th|10th|ssc|class 7/i.test(text)) return true;
+    if (is10th && !isInter && !isITI && /10th|ssc|class 7|class 10|matric/i.test(text)) return true;
+    return false;
+  });
+}
+
+function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = []): { answer: string; matchedService: Service | null; askQualification?: boolean } {
   const q = question.toLowerCase().trim();
   const te = lang === 'te';
 
@@ -89,14 +121,23 @@ function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = [
     const wantsScholarships = /scholarship|epass|స్కాలర్‌షిప్/i.test(q);
     const wantsExams = /\b(exam|exams|tet|hall\s*ticket|admission|admissions|sainik|aissee)\b|పరీక్ష|ప్రవేశ/i.test(q);
 
-    if (wantsJobs || wantsScholarships || wantsExams) {
+    // If user asks about jobs without specifying a scholarship/exam, ask for qualification first!
+    if (wantsJobs && !wantsScholarships && !wantsExams) {
+      return {
+        answer: te
+          ? 'మీ విద్యార్హత (Qualification) ఏమిటో చెప్పగలరా? (ఉదా: **10th, Inter, ITI, Diploma, Degree, B.Tech, PG, B.Ed**)\n\nమీ అర్హతకు సరిపోయే ప్రభుత్వ ఉద్యోగాలను మాత్రమే చూపించి, దరఖాస్తు కోసం సహాయం చేస్తాను!'
+          : 'What is your highest qualification? (e.g. **10th, Inter, ITI, Diploma, Degree, B.Tech, PG, B.Ed**)\n\nI will show only the jobs that match your qualification and help you apply!',
+        matchedService: null,
+        askQualification: true
+      };
+    }
+
+    if (wantsScholarships || wantsExams) {
       let filtered = activeUpdates;
       if (wantsScholarships) {
         filtered = activeUpdates.filter(u => u.category === 'Scholarships');
       } else if (wantsExams) {
         filtered = activeUpdates.filter(u => ['Exams', 'Admissions', 'Hall Tickets'].includes(u.category));
-      } else if (/job|జాబ్|ఉద్యోగ|vacanc/i.test(q)) {
-        filtered = activeUpdates.filter(u => u.category === 'Government Jobs');
       }
       if (filtered.length === 0) filtered = activeUpdates;
 
@@ -109,8 +150,8 @@ function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = [
       const jobSvc = localServicesList.find(s => s.slug === (wantsScholarships ? 'scholarships' : 'government-jobs')) || null;
       return {
         answer: te
-          ? `🔥 **ప్రస్తుతం అందుబాటులో ఉన్న తాజా నోటిఫికేషన్లు (${filtered.length}):**\n\n${listText}\n\n👉 వీటిలో ఏదైనా పోస్టు పూర్తి వివరాలు కావాలంటే పేరు చెప్పండి (ఉదా: **BHEL, ECIL, TET, AISSEE, AFCAT**), లేదా **Updates** పేజీ చూడండి.`
-          : `🔥 **Currently Open Live Notifications (${filtered.length}):**\n\n${listText}\n\n👉 Ask for any specific notification by name (e.g. **BHEL, ECIL, TET, AISSEE, AFCAT**) for eligibility & documents, or visit the **Updates** page.`,
+          ? `🔥 **ప్రస్తుతం అందుబాటులో ఉన్న తాజా నోటిఫికేషన్లు (${filtered.length}):**\n\n${listText}\n\n👉 వీటిలో ఏదైనా పూర్తి వివరాలు కావాలంటే పేరు చెప్పండి (ఉదా: **TET, AISSEE, ePASS**), లేదా **Updates** పేజీ చూడండి.`
+          : `🔥 **Currently Open Live Notifications (${filtered.length}):**\n\n${listText}\n\n👉 Ask for any specific notification by name (e.g. **TET, AISSEE, ePASS**) for eligibility & documents, or visit the **Updates** page.`,
         matchedService: jobSvc
       };
     }
@@ -547,6 +588,46 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
     if (!accepted || !question || busy || accountBusy) return;
     setError('');
 
+    if (step === 'qualification') {
+      if (/^(cancel|వద్దు|రద్దు)$/i.test(question)) {
+        cancelRequest();
+        return;
+      }
+      const matched = filterUpdatesByQualification(question, liveUpdates);
+      const jobSvc = services.find(s => s.slug === 'government-jobs') || services[0];
+      const teMode = language === 'te';
+      let replyText = '';
+      if (matched.length > 0) {
+        const top = matched.slice(0, 5);
+        const listText = top
+          .map((u, idx) => {
+            const dStr = u.lastDate ? new Date(u.lastDate).toLocaleDateString(teMode ? 'te-IN' : 'en-IN') : (teMode ? 'ప్రస్తుతం అందుబాటులో ఉంది' : 'Open');
+            return `${idx + 1}. **${teMode ? u.title.te : u.title.en}**\n   📅 ${teMode ? 'చివరి తేదీ' : 'Last Date'}: ${dStr}`;
+          })
+          .join('\n\n');
+        replyText = teMode
+          ? `✅ **${question}** అర్హతకు సరిపోయే ప్రస్తుత ఉద్యోగాలు (${matched.length}):\n\n${listText}\n\n📲 దరఖాస్తు సహాయం & పూర్తి వివరాల కోసం మీ **పేరు (Name)** చెప్పండి (తర్వాత మొబైల్ నంబర్ అడిగి WhatsApp ద్వారా మా KING బృందానికి పంపిస్తాను). వద్దు అనుకుంటే **Cancel** అనండి.`
+          : `✅ Matching active jobs for **${question}** (${matched.length}):\n\n${listText}\n\n📲 To apply or get guidance on WhatsApp, please enter your **Name** (or type **Cancel** to skip).`;
+        setContext([`Qualification: ${question}`, `Matched: ${top.map(u => u.title.en).join(', ')}`]);
+      } else {
+        replyText = teMode
+          ? `ప్రస్తుతం **${question}** అర్హతకు ప్రత్యేక నోటిఫికేషన్లు లేవు. కొత్తవి రాగానే అప్‌డేట్ చేయడానికి మీ **పేరు (Name)** చెప్పండి — WhatsApp ద్వారా మా KING బృందంతో కనెక్ట్ చేస్తాము (లేదా **Cancel** అనండి).`
+          : `No specific active openings matched **${question}** right now, but enter your **Name** to connect with our KING team on WhatsApp for upcoming alerts (or type **Cancel**).`;
+        setContext([`Qualification: ${question}`]);
+      }
+      setSelected(jobSvc);
+      key.current = crypto.randomUUID();
+      setMessages(m => [
+        ...m,
+        makeMessage('user', question, { private: true }),
+        makeMessage('ai', replyText, { private: true })
+      ]);
+      setStep('name');
+      setInput('');
+      forceBottom.current = true;
+      return;
+    }
+
     if (step === 'name' || step === 'mobile') {
       if (/^(cancel|వద్దు|రద్దు)$/i.test(question)) {
         cancelRequest();
@@ -646,26 +727,28 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
       }
 
       // Static & Offline Smart Answer Engine
-      const { answer, matchedService } = generateSmartAnswer(question, detected, liveUpdates);
+      const { answer, matchedService, askQualification } = generateSmartAnswer(question, detected, liveUpdates);
       const enquiry = matchedService ? (requested ? latestContext.current : [question]) : [];
       latestService.current = matchedService;
       latestContext.current = enquiry;
 
       if (controller.current === abort) {
         setMessages(m => [...m, makeMessage('ai', answer, { service: matchedService || undefined, context: enquiry })]);
+        if (askQualification) setStep('qualification');
         if (!preference.current && /[\u0C00-\u0C7F]/.test(answer)) setLanguage('te');
       }
     } catch {
       // Local fallback on any abort or network error
-      const { answer, matchedService } = generateSmartAnswer(question, detected, liveUpdates);
+      const { answer, matchedService, askQualification } = generateSmartAnswer(question, detected, liveUpdates);
       setMessages(m => [...m, makeMessage('ai', answer, { service: matchedService || undefined })]);
+      if (askQualification) setStep('qualification');
     } finally {
       controller.current = null;
       setBusy(false);
     }
   }
 
-  const activeRequest = step === 'name' || step === 'mobile' || step === 'confirm';
+  const activeRequest = step === 'qualification' || step === 'name' || step === 'mobile' || step === 'confirm';
 
   return (
     <>
