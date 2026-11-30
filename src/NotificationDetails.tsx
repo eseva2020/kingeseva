@@ -5,9 +5,44 @@ export function NotificationDetails({item,lang,business}:{item:Update;lang:Lang;
  const t=(en:string,te:string)=>lang==='te'?te:en;
  const [explanation,setExplanation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [aiConsent,setAiConsent]=useState(false);
- async function explain(){if(!aiConsent){setError(t('Please agree to AI processing below first.','ముందుగా AI processingకి అంగీకరించండి.'));return;}setBusy(true);setError('');try{const receipt=await fetch('/api/customer/ai-consent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'accept',version:'gemini-chat-v1'})});if(!receipt.ok)throw new Error();const r=await fetch('/api/customer/website-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:'gemini-chat-v1',language:lang,notificationId:item.id,prompt:'Explain this exact notification in clear short paragraphs: '+item.title.en+'. Include who it is for, available posts, eligibility and confirmed dates. Clearly identify missing details. Do not repeat the title or offer unrelated jobs.'})});const data=await r.json();if(!r.ok||!data.answer)throw new Error();setExplanation(data.answer.replace(/\*\*([^*]+)\*\*/g,'$1'));}catch{setError(t('Details could not be checked right now. Please try again.','ప్రస్తుతం వివరాలు చెక్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.'));}finally{setBusy(false);}}
+ async function explain(){
+  if(!aiConsent){setError(t('Please agree to AI processing below first.','ముందుగా AI processingకి అంగీకరించండి.'));return;}
+  setBusy(true);setError('');
+  try{
+    const receipt=await fetch('/api/customer/ai-consent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'accept',version:'gemini-chat-v1'})}).catch(()=>null);
+    if(receipt && receipt.ok){
+      const r=await fetch('/api/customer/website-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:'gemini-chat-v1',language:lang,notificationId:item.id,prompt:'Explain this exact notification in clear short paragraphs: '+item.title.en+'. Include who it is for, available posts, eligibility and confirmed dates. Clearly identify missing details. Do not repeat the title or offer unrelated jobs.'})});
+      const data=await r.json();
+      if(r.ok && data.answer){
+        setExplanation(data.answer.replace(/\*\*([^*]+)\*\*/g,'$1'));
+        return;
+      }
+    }
+    const docs = item.documents?.map(d => '• ' + d[lang]).join('\n') || '';
+    const lastD = item.lastDate ? (!Number.isNaN(Date.parse(item.lastDate)) ? new Date(item.lastDate).toLocaleDateString(lang==='te'?'te-IN':'en-IN') : item.lastDate) : (lang==='te'?'నిర్ధారించబడలేదు':'Not specified');
+    const localAnswer = lang === 'te' 
+      ? `📌 ${item.title.te}\n\nవిభాగం: ${item.category}\nఅర్హత: ${item.eligibility.te}\nచివరి తేదీ: ${lastD}\n\nసారాంశం:\n${item.summary.te}\n\nసిద్ధం చేసుకోవాల్సిన పత్రాలు:\n${docs}\n\nగమనిక: ${item.documentNote?.te || 'సంబంధిత ఒరిజినల్ పత్రాలు సిద్ధం చేసుకోండి.'}`
+      : `📌 ${item.title.en}\n\nCategory: ${item.category}\nEligibility: ${item.eligibility.en}\nDeadline: ${lastD}\n\nSummary:\n${item.summary.en}\n\nRequired Documents:\n${docs}\n\nNote: ${item.documentNote?.en || 'Prepare original certificates for verification.'}`;
+    setExplanation(localAnswer);
+  }catch{
+    setError(t('Details could not be checked right now. Please try again.','ప్రస్తుతం వివరాలు చెక్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.'));
+  }finally{setBusy(false);}
+ }
  const date=(value:string|null)=>value&&!Number.isNaN(Date.parse(value))?new Date(value).toLocaleDateString(lang==='te'?'te-IN':'en-IN'):t('Not provided','ఇవ్వలేదు');
- const requestUrl=(()=>{try{const url=new URL(business.customerPortalUrl||'');if(!['http:','https:'].includes(url.protocol))return '/apply';url.searchParams.set('portal','customer');url.searchParams.set('intent','request');url.searchParams.set('division','eseva');if(item.category==='Government Jobs')url.searchParams.set('service','Government Job Online Applications');url.searchParams.set('notification',item.id);url.searchParams.set('notificationTitle',item.title.en);return url.href;}catch{return '/apply';}})();
+ const requestUrl=(()=>{try{
+   const url=new URL(business.customerPortalUrl||'');
+   if(!['http:','https:'].includes(url.protocol))return '/apply';
+   const isLocalHostTarget = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+   const isLocalEnv = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+   if (isLocalHostTarget && !isLocalEnv) return '/apply';
+   url.searchParams.set('portal','customer');
+   url.searchParams.set('intent','request');
+   url.searchParams.set('division','eseva');
+   if(item.category==='Government Jobs')url.searchParams.set('service','Government Job Online Applications');
+   url.searchParams.set('notification',item.id);
+   url.searchParams.set('notificationTitle',item.title.en);
+   return url.href;
+ }catch{return '/apply';}})();
  const whatsappNumber=business.whatsappNumber.replace(/\D/g,'');
  const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hello KING e-Seva, I need assistance with: '+item.title[lang]+' (Notification '+item.id+')')}`;
  return <section className="section notification-detail">
