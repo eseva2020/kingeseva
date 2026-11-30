@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Crown, X, Send, MoreVertical, ArrowDown } from 'lucide-react';
-import type { Lang } from './types';
+import type { Lang, Update } from './types';
 import { detectChatLanguage, requestedChatLanguage, containsSensitiveChatData, formatChatText } from './chat-policy.mjs';
 import { services as catalogueServices } from './data';
 import { guideFor } from './document-guide';
@@ -27,7 +27,7 @@ const makeMessage = (sender: Message['sender'], text: string, extra: Partial<Mes
   ...extra
 });
 
-function generateSmartAnswer(question: string, lang: Lang): { answer: string; matchedService: Service | null } {
+function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = []): { answer: string; matchedService: Service | null } {
   const q = question.toLowerCase().trim();
   const te = lang === 'te';
 
@@ -49,6 +49,71 @@ function generateSmartAnswer(question: string, lang: Lang): { answer: string; ma
         : '🏢 **KING e-Seva Services**\n📍 Ghanpur (Station), Jangaon District, Telangana.\n📞 **Phone / WhatsApp:** +91 8501810250\n⏰ **Hours:** Monday to Saturday, 9:00 AM – 8:00 PM.\n\nVisit our center in Ghanpur (Station) or connect with us on WhatsApp for any assistance.',
       matchedService: null
     };
+  }
+
+  // 2.5 Live Updates & Active Jobs / Notifications Lookup
+  const activeUpdates = updates.filter(u => {
+    if (!u.lastDate) return true;
+    const ts = Date.parse(u.lastDate.length === 10 ? u.lastDate + 'T23:59:59+05:30' : u.lastDate);
+    return Number.isNaN(ts) || ts >= Date.now();
+  });
+
+  if (activeUpdates.length > 0) {
+    const specific = activeUpdates.find(u => {
+      const tokens = `${u.title.en} ${u.slug}`
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(w => w.length >= 3 && !['the', 'and', 'for', '2026', '2027', 'posts', 'open', 'recruitment', 'admissions', 'exam', 'state', 'district', 'hyderabad', 'telangana', 'class', 'session', 'test', 'tests'].includes(w));
+      return tokens.some(tok => new RegExp(`\\b${tok}\\b`, 'i').test(q));
+    });
+
+    if (specific) {
+      const title = te ? specific.title.te : specific.title.en;
+      const summary = te ? specific.summary.te : specific.summary.en;
+      const elig = te ? specific.eligibility.te : specific.eligibility.en;
+      const lastD = specific.lastDate
+        ? new Date(specific.lastDate).toLocaleDateString(te ? 'te-IN' : 'en-IN')
+        : (te ? 'ప్రస్తుతం అందుబాటులో ఉంది' : 'Currently Open');
+      const docs = (specific.documents || []).map(d => `  • ${te ? d.te : d.en}`).join('\n');
+      const jobSvc = localServicesList.find(s => s.slug === (specific.category === 'Scholarships' ? 'scholarships' : 'government-jobs')) || null;
+
+      return {
+        answer: te
+          ? `📢 **${title}**\n\n${summary}\n\n🎓 **అర్హత:** ${elig}\n📅 **చివరి తేదీ:** ${lastD}\n\n📋 **సిద్ధం చేసుకోవాల్సిన పత్రాలు:**\n${docs}\n\n💡 దరఖాస్తు సహాయం కోసం క్రింద **"Apply / Request Service"** లేదా WhatsApp (+91 8501810250) ద్వారా సంప్రదించండి.`
+          : `📢 **${title}**\n\n${summary}\n\n🎓 **Eligibility:** ${elig}\n📅 **Last Date:** ${lastD}\n\n📋 **Documents to Prepare:**\n${docs}\n\n💡 Click **"Apply / Request Service"** below or message us on WhatsApp (+91 8501810250) to apply.`,
+        matchedService: jobSvc
+      };
+    }
+
+    const wantsJobs = /\b(jobs?|vacanc\w*|unnaya|unnai|notifications?|updates?|latest|recruitment)\b|జాబ్|ఉద్యోగ|నోటిఫికేషన్/i.test(q);
+    const wantsScholarships = /scholarship|epass|స్కాలర్‌షిప్/i.test(q);
+    const wantsExams = /\b(exam|exams|tet|hall\s*ticket|admission|admissions|sainik|aissee)\b|పరీక్ష|ప్రవేశ/i.test(q);
+
+    if (wantsJobs || wantsScholarships || wantsExams) {
+      let filtered = activeUpdates;
+      if (wantsScholarships) {
+        filtered = activeUpdates.filter(u => u.category === 'Scholarships');
+      } else if (wantsExams) {
+        filtered = activeUpdates.filter(u => ['Exams', 'Admissions', 'Hall Tickets'].includes(u.category));
+      } else if (/job|జాబ్|ఉద్యోగ|vacanc/i.test(q)) {
+        filtered = activeUpdates.filter(u => u.category === 'Government Jobs');
+      }
+      if (filtered.length === 0) filtered = activeUpdates;
+
+      const top = filtered.slice(0, 6);
+      const listText = top.map((u, idx) => {
+        const dStr = u.lastDate ? new Date(u.lastDate).toLocaleDateString(te ? 'te-IN' : 'en-IN') : (te ? 'Active' : 'Open');
+        return `${idx + 1}. **${te ? u.title.te : u.title.en}**\n   📅 ${te ? 'చివరి తేదీ' : 'Last Date'}: ${dStr}`;
+      }).join('\n\n');
+
+      const jobSvc = localServicesList.find(s => s.slug === (wantsScholarships ? 'scholarships' : 'government-jobs')) || null;
+      return {
+        answer: te
+          ? `🔥 **ప్రస్తుతం అందుబాటులో ఉన్న తాజా నోటిఫికేషన్లు (${filtered.length}):**\n\n${listText}\n\n👉 వీటిలో ఏదైనా పోస్టు పూర్తి వివరాలు కావాలంటే పేరు చెప్పండి (ఉదా: **BHEL, ECIL, TET, AISSEE, AFCAT**), లేదా **Updates** పేజీ చూడండి.`
+          : `🔥 **Currently Open Live Notifications (${filtered.length}):**\n\n${listText}\n\n👉 Ask for any specific notification by name (e.g. **BHEL, ECIL, TET, AISSEE, AFCAT**) for eligibility & documents, or visit the **Updates** page.`,
+        matchedService: jobSvc
+      };
+    }
   }
 
   // 3. Service Matching across 99 services
@@ -143,6 +208,7 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
   const [accountBusy, setAccountBusy] = useState(false);
   const [step, setStep] = useState<Step>('idle');
   const [services, setServices] = useState<Service[]>(localServicesList);
+  const [liveUpdates, setLiveUpdates] = useState<Update[]>([]);
   const [selected, setSelected] = useState<Service | null>(null);
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -182,6 +248,16 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
     if (open) panel.current?.show();
     else panel.current?.close();
   }, [open]);
+
+  useEffect(() => {
+    if (!open || liveUpdates.length > 0) return;
+    fetch('/updates.json', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : []))
+      .then(rows => {
+        if (Array.isArray(rows)) setLiveUpdates(rows);
+      })
+      .catch(() => {});
+  }, [open, liveUpdates.length]);
 
   // Privacy & Consent Check (Offline & Static-friendly)
   useEffect(() => {
@@ -570,7 +646,7 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
       }
 
       // Static & Offline Smart Answer Engine
-      const { answer, matchedService } = generateSmartAnswer(question, detected);
+      const { answer, matchedService } = generateSmartAnswer(question, detected, liveUpdates);
       const enquiry = matchedService ? (requested ? latestContext.current : [question]) : [];
       latestService.current = matchedService;
       latestContext.current = enquiry;
@@ -581,7 +657,7 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
       }
     } catch {
       // Local fallback on any abort or network error
-      const { answer, matchedService } = generateSmartAnswer(question, detected);
+      const { answer, matchedService } = generateSmartAnswer(question, detected, liveUpdates);
       setMessages(m => [...m, makeMessage('ai', answer, { service: matchedService || undefined })]);
     } finally {
       controller.current = null;
