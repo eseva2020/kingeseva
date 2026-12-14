@@ -48,8 +48,13 @@ function Header({ lang, setLang }: {
         const fn = () => {
             const y = window.scrollY;
             setScrolled(y > 32);
-            if (y > 220 && y > lastY + 8) setHidden(true);
-            else if (y < lastY - 4 || y <= 140) setHidden(false);
+            const heroStory = document.querySelector<HTMLElement>('.hero-story');
+            const dockY = heroStory && heroStory.offsetHeight > window.innerHeight * 1.25
+                ? heroStory.offsetTop + heroStory.offsetHeight - window.innerHeight + 80
+                : 220;
+            if (y <= dockY) setHidden(false);
+            else if (y > lastY + 8) setHidden(true);
+            else if (y < lastY - 4) setHidden(false);
             lastY = y;
             if (!supportsTimeline) {
                 const max = document.documentElement.scrollHeight - window.innerHeight;
