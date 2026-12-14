@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
-import { ArrowUpRight, ArrowRight, ArrowDown, Check, ChevronDown, X, Menu, Pause, Play, Youtube, Users, Eye, Video, Landmark, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Globe2, MessageCircle, Phone, MapPin, ShieldCheck, Search, CheckCircle2, Sparkles, Layers3, Headphones, Send, Download, Mail, ExternalLink, WifiOff, Crown, ClipboardList, CircleHelp, Map, HeartHandshake, Wallet, Shield, Plane, Printer } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, ArrowDown, Check, ChevronDown, X, Menu, Pause, Play, Youtube, Users, Eye, Video, Landmark, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Globe2, MessageCircle, Phone, MapPin, ShieldCheck, Search, CheckCircle2, Sparkles, Layers3, Headphones, Download, Mail, ExternalLink, WifiOff, Crown, ClipboardList, CircleHelp, Map, HeartHandshake, Wallet, Shield, Plane, Printer } from 'lucide-react';
 import { categories, services, updateCategories, L } from './data';
 import type { Business, Lang, Service, Update } from './types';
 import defaultBusiness from '../public/business.json';
 import uiCopy from './content/ui-copy.json';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { YouTubeBrandIcon, TelegramBrandIcon, FacebookBrandIcon, InstagramBrandIcon } from './SocialIcons';
 import { DocumentChecklist } from './DocumentChecklist';
 import { DesktopDisplay } from './MacDisplay';
 import { WebsiteBridge } from './WebsiteBridge';
@@ -270,11 +271,11 @@ function CommunityImpact() {
                 </ul>
             </div>
             <div className="channel-actions">
-                <a className="btn btn-gold yt-cta" href="https://www.youtube.com/@ESeva2020" target="_blank" rel="noopener noreferrer"><Youtube size={18}/>{t('Visit @ESeva2020 Channel', '@ESeva2020 ఛానెల్ చూడండి')}<ArrowUpRight size={17}/></a>
-                <a className="btn btn-secondary" href="https://t.me/eseva2020" target="_blank" rel="noopener noreferrer"><Send size={16}/>{t('Join Telegram Alerts', 'టెలిగ్రామ్ గ్రూప్‌లో చేరండి')}</a>
+                <a className="btn btn-gold yt-cta" href="https://www.youtube.com/@ESeva2020" target="_blank" rel="noopener noreferrer"><YouTubeBrandIcon size={20}/>{t('Visit @ESeva2020 Channel', '@ESeva2020 ఛానెల్ చూడండి')}<ArrowUpRight size={17}/></a>
+                <a className="btn btn-secondary" href="https://t.me/eseva2020" target="_blank" rel="noopener noreferrer"><TelegramBrandIcon size={20}/>{t('Join Telegram Alerts', 'టెలిగ్రామ్ గ్రూప్‌లో చేరండి')}</a>
                 <div className="channel-socials">
-                    <a className="text-link" href="https://www.facebook.com/kingeseva/" target="_blank" rel="noopener noreferrer">Facebook <ArrowUpRight size={14}/></a>
-                    <a className="text-link" href="https://www.instagram.com/csc_e_seva/" target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={14}/></a>
+                    <a className="social-pill" href="https://www.facebook.com/kingeseva/" target="_blank" rel="noopener noreferrer"><FacebookBrandIcon size={18}/><span>Facebook</span><ArrowUpRight size={14}/></a>
+                    <a className="social-pill" href="https://www.instagram.com/csc_e_seva/" target="_blank" rel="noopener noreferrer"><InstagramBrandIcon size={18}/><span>Instagram</span><ArrowUpRight size={14}/></a>
                 </div>
             </div>
         </article>
@@ -387,7 +388,7 @@ function VideoShowcase() {
                             <h3>{vid.title[lang]}</h3>
                             <p>{vid.desc[lang]}</p>
                             <a className="text-link" href={vid.url} target="_blank" rel="noopener noreferrer">
-                                <Youtube size={16}/>{t('Watch Video', 'వీడియో చూడండి')}<ArrowUpRight size={15}/>
+                                <YouTubeBrandIcon size={17}/>{t('Watch Video', 'వీడియో చూడండి')}<ArrowUpRight size={15}/>
                             </a>
                         </article>
                     ))}

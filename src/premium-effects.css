@@ -636,8 +636,29 @@ body::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 12px;
   padding-top: 4px;
+  flex-wrap: wrap;
+}
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(16, 39, 61, 0.55);
+  color: #e6eef7;
+  font-size: 13px;
+  font-weight: 500;
+  transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+.social-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: rgba(216, 187, 125, 0.14);
+  color: var(--gold-light);
 }
 
 @media (max-width: 1020px) {
