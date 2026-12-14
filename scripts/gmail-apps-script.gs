@@ -1,12 +1,12 @@
 /**
- * KING e-Seva Services - Clean Gmail Digest Ingestion & GitHub Auto-Push
+ * KING e-Seva Services - Battle-Tested Gmail Digest Ingestion & GitHub Auto-Push
  * Configured for sender: eseva4u2020@gmail.com
  * Target repo: eseva2020/kingeseva (public/updates.json)
  *
  * Setup:
  * 1. Project Settings -> Script Properties -> GITHUB_TOKEN = <your GitHub fine-grained PAT>
- * 2. Run syncAndPushToGitHub() once to test & pull last 4 days cleanly.
- * 3. Run setupDailySchedule() once for automatic daily sync at 11:00 AM - 12:00 PM IST.
+ * 2. Run syncAndPushToGitHub() once to pull & sync last 4 days cleanly.
+ * 3. Run setupDailySchedule() once for automatic daily sync at 11:30 AM IST.
  */
 
 const KING_SENDER = 'eseva4u2020@gmail.com';
@@ -36,7 +36,6 @@ const STOP_WORDS = new Set([
   'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'
 ]);
 
-/** Convert Unicode Mathematical Sans-Serif Bold letters/digits back to plain ASCII */
 function normalizeStyledUnicode(text) {
   let out = '';
   for (const ch of String(text || '')) {
@@ -54,8 +53,10 @@ function stripNoise(text) {
   return plain
     .replace(/<https?:\/\/[^>]*>/gi, '')
     .replace(/https?:\/\/[^\s<>]+|www\.[^\s<>]+/gi, '')
-    // Safely remove keycap emojis (e.g. 1️⃣) and pictogram emojis WITHOUT touching ASCII digits 0-9!
-    .replace(/(?:[0-9#*]\uFE0F?\u20E3)|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+    // Safely remove UTF-16 surrogate pairs (modern emojis) + BMP symbols/timers/arrows, keeping ASCII 0-9 intact
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ')
+    .replace(/[\u2300-\u27BF\uFE0F\u20E3•▪▫◆◇▶►✦★☆]+/g, ' ')
+    .replace(/\*/g, '')
     .replace(/={3,}|-{3,}/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -83,7 +84,7 @@ function isDuplicateTitle(newTitle, existingTitles) {
     const oldTokens = new Set(getSignatureTokens(oldTitle));
     const overlap = newTokens.filter(t => oldTokens.has(t));
     if (overlap.length >= 2) return true;
-    if (overlap.length === 1 && overlap[0].length >= 4 && ['bhel', 'ecil', 'tgtet', 'aissee', 'epass', 'afcat', 'ctet', 'shreshta', 'depwd', 'tgpsc', 'asifabad', 'cmat', 'uoh', 'niepid', 'jntuh'].includes(overlap[0])) {
+    if (overlap.length === 1 && overlap[0].length >= 4 && ['bhel', 'ecil', 'tgtet', 'aissee', 'epass', 'afcat', 'ctet', 'shreshta', 'depwd', 'tgpsc', 'asifabad', 'cmat', 'uoh', 'niepid', 'jntuh', 'kgbv', 'icg', 'drdo'].includes(overlap[0])) {
       return true;
     }
   }
@@ -92,7 +93,9 @@ function isDuplicateTitle(newTitle, existingTitles) {
 
 function isValidTitle(title) {
   if (!title || title.length < 10 || title.length > 115) return false;
-  if (/http|source=|audit|matrix|whatsapp|king e-seva|ghanpur|8501810250|^[0-9\s\-\.\)]+$/i.test(title)) return false;
+  if (/http|source=|audit|matrix|whatsapp|king e-seva|eseva4u|@gmail|ghanpur|8501810250|prepared for|daily .* digest|lead pack|breaking .* updates|status cards|format \d|part [a-d0-9]|^[0-9\s\-\.\)]+$/i.test(title)) {
+    return false;
+  }
   const openParens = (title.match(/\(/g) || []).length;
   const closeParens = (title.match(/\)/g) || []).length;
   if (openParens !== closeParens) return false;
@@ -115,25 +118,36 @@ function makeSlug(title) {
 function inferCategory(text) {
   const lower = text.toLowerCase();
   if (lower.includes('hall ticket') || lower.includes('admit card') || lower.includes('city intimation')) return 'Hall Tickets';
-  if (lower.includes('result') || lower.includes('merit list') || lower.includes('preliminary key')) return 'Results';
+  if (lower.includes('result') || lower.includes('merit list') || lower.includes('preliminary key') || lower.includes('selection list')) return 'Results';
   if (lower.includes('scholarship') || lower.includes('epass') || lower.includes('nsp ')) return 'Scholarships';
-  if (lower.includes('admission') || lower.includes('aissee') || lower.includes('ph.d') || lower.includes('sainik') || lower.includes('shreshta') || lower.includes('cmat')) return 'Admissions';
-  if (lower.includes('counselling') || lower.includes('spot admission')) return 'Counselling';
-  if (lower.includes('tet') || lower.includes('exam') || lower.includes('cbt') || lower.includes('net ')) return 'Exams';
-  if (lower.includes('scheme') || lower.includes('bonus')) return 'Government Schemes';
+  if (lower.includes('admission') || lower.includes('aissee') || lower.includes('ph.d') || lower.includes('sainik') || lower.includes('shreshta') || lower.includes('cmat') || lower.includes('convocation')) return 'Admissions';
+  if (lower.includes('counselling') || lower.includes('spot')) return 'Counselling';
+  if (lower.includes('tet') || lower.includes('exam') || lower.includes('cbt') || lower.includes('net ') || lower.includes('cmat') || lower.includes('set ')) return 'Exams';
+  if (lower.includes('scheme') || lower.includes('bonus') || lower.includes('yojana')) return 'Government Schemes';
   return 'Government Jobs';
 }
 
-function parseDateIso(text) {
-  const plain = normalizeStyledUnicode(text);
-  const m = plain.match(/\b(\d{2})[-/](\d{2})[-/](20\d{2})\b/);
-  if (!m) return null;
-  const iso = `${m[3]}-${m[2]}-${m[1]}T23:59:59+05:30`;
-  return Number.isNaN(Date.parse(iso)) ? null : iso;
+function parseDateIso(endDateField, fullBlock) {
+  const toIso = (d, m, y) => {
+    const iso = `${y}-${m}-${d}T23:59:59+05:30`;
+    return Number.isNaN(Date.parse(iso)) ? null : iso;
+  };
+  const plainEnd = normalizeStyledUnicode(endDateField || '');
+  const endMatch = plainEnd.match(/\b(\d{2})[-/](\d{2})[-/](20\d{2})\b/);
+  if (endMatch) return toIso(endMatch[1], endMatch[2], endMatch[3]);
+
+  const plainFull = normalizeStyledUnicode(fullBlock || '');
+  const deadMatch = plainFull.match(/(?:Last\s*Date|End\s*Date|Deadline|Closes?|Extended(?:\s+to)?)\D{0,25}(\d{2})[-/](\d{2})[-/](20\d{2})/i);
+  if (deadMatch) return toIso(deadMatch[1], deadMatch[2], deadMatch[3]);
+
+  const allDates = [...plainFull.matchAll(/\b(\d{2})[-/](\d{2})[-/](20\d{2})\b/g)];
+  if (!allDates.length) return null;
+  const last = allDates[allDates.length - 1];
+  return toIso(last[1], last[2], last[3]);
 }
 
 function extractField(block, labels) {
-  const pattern = new RegExp(`(?:${labels.join('|')})\\s*:\\s*([^\\n]+)`, 'i');
+  const pattern = new RegExp(`(?:^|\\n)\\s*(?:${labels.join('|')})\\s*:\\s*([^\\n]+)`, 'i');
   const m = block.match(pattern);
   return m ? stripNoise(m[1]) : '';
 }
@@ -142,7 +156,6 @@ function extractUpdatesFromGmail() {
   const extracted = [];
   const seenTitles = [];
 
-  // Pull up to last 4 days so delayed emails or missed runs are always caught cleanly
   const query = `from:${KING_SENDER} newer_than:4d -in:spam -in:trash`;
   const threads = GmailApp.search(query, 0, 25);
   Logger.log(`Matched ${threads.length} Gmail threads in last 4 days.`);
@@ -153,35 +166,50 @@ function extractUpdatesFromGmail() {
       if (!DIGEST_SUBJECTS.some(s => subject.indexOf(s) !== -1)) return;
 
       const msgDateIso = Utilities.formatDate(msg.getDate(), 'Asia/Kolkata', 'yyyy-MM-dd');
+
+      // Normalize styled Unicode, strip Markdown asterisks/URLs, normalize bullets before splitting
       let body = normalizeStyledUnicode(msg.getPlainBody())
         .replace(/\r\n/g, '\n')
-        .replace(/([^\n.!?])\n([a-z0-9(])/g, '$1 $2');
+        .replace(/<https?:\/\/[^>]*>/gi, '')
+        .replace(/https?:\/\/[^\s<>]+/gi, '')
+        .replace(/\*/g, '')
+        .replace(/([^\n.!?])\n([a-z(])/g, '$1 $2');
 
-      body = body.replace(/OFFICIAL VERIFICATION & SOURCE MATRIX[\s\S]*?(?=PART \d|---|🔥|📌|$)/i, '');
-      body = body.replace(/👑\s*KING e-SEVA SERVICES[\s\S]*?8501810250[^\n]*/gi, '');
+      // Drop audit headers and footers cleanly
+      body = body.replace(/OFFICIAL VERIFICATION[\s\S]*?(?=Card \d|MESSAGE \d|PART [A-Z1-9]|Closing|SHRESHTA|TG TET|BHEL|ECIL|$)/i, '');
+      body = body.replace(/Internal Verification[\s\S]*?(?=Card \d|FORMAT \d|$)/i, '');
 
-      const sections = body.split(/\n(?=(?:🔥|📌)\s*[A-Z0-9\s]+ALERT\s*[–-]|Card \d+\s*\n|•\s*\[(?:CLOSES|SPOT|NEW))/g);
+      // Split across ALL 4 email heading styles
+      const splitRegex = /\n(?=(?:[^\n]*?(?:JOB|ADMISSION|SCHOLARSHIP|EXAM|PSU|DEFENCE|HYDERABAD|TELANGANA)\s+ALERT\s*[–-])|(?:---\s*MESSAGE\s+\d+)|(?:Card\s+\d+\s*\n)|(?:[•\-]\s*\[(?:CLOSES|SPOT|NEW|LAST))|(?:\d+\.\s+[A-Z][^:\n]{8,90}(?:—|:)))/gi;
+      const sections = body.split(splitRegex);
 
       sections.forEach(rawBlock => {
         const lines = rawBlock.split('\n').map(l => l.trim()).filter(Boolean);
         if (lines.length < 2) return;
 
-        let titleLine = lines[0]
-          .replace(/^Card \d+\s*/i, '')
-          .replace(/^[•🔥🔴🚨📌📢]+\s*/, '')
+        let header = stripNoise(lines[0])
+          .replace(/^(?:Card\s+\d+|---\s*MESSAGE\s+\d+:?|\d+\.)\s*/i, '')
           .replace(/^\[[^\]]+\]\s*/, '')
-          .replace(/^[A-Z\s]+ALERT\s*[–-]\s*/i, '')
-          .replace(/\s*\((?:CLOSES TODAY|CLOSES TOMORROW|\d+ DAYS LEFT)\)\s*$/i, '')
+          .replace(/^[A-Z\s/]+ALERT\s*[–-]\s*/i, '')
+          .replace(/\s*---\s*$/, '')
+          .replace(/\s*\((?:CLOSES TODAY|CLOSES TOMORROW|\d+ DAYS LEFT|LAST DAY TODAY!?)\)\s*$/i, '')
           .trim();
 
-        titleLine = stripNoise(titleLine);
-        if (!isValidTitle(titleLine)) return;
-        if (isDuplicateTitle(titleLine, seenTitles)) return;
+        // Handle lines where Card N is on line 0 and actual title is on line 1
+        if (/^(?:Card\s+\d+|)$/i.test(lines[0].trim()) && lines[1]) {
+          header = stripNoise(lines[1])
+            .replace(/^[A-Z\s/]+ALERT\s*[–-]\s*/i, '')
+            .trim();
+        }
+        header = header.replace(/[:–-]+$/, '').trim();
+
+        if (!isValidTitle(header)) return;
+        if (isDuplicateTitle(header, seenTitles)) return;
 
         const blockText = lines.slice(1).join('\n');
-        const details = extractField(blockText, ['Course Details', 'Post Details', 'Exam Details', 'Update', 'Stage']);
-        const eligibilityField = extractField(blockText, ['Eligibility', 'Target Group', 'Qualification']);
-        const endDateField = extractField(blockText, ['End Date', 'Last Date', 'Deadline', 'Online Application']);
+        const details = extractField(blockText, ['Course Details', 'Post Details', 'Exam Details', 'Update', 'Stage', 'Details']);
+        const eligibilityField = extractField(blockText, ['Eligibility', 'Target Group', 'Qualification', 'Qualifications']);
+        const endDateField = extractField(blockText, ['End Date', 'Last Date', 'Deadline', 'Online Application', 'Timeline']);
         const docsField = extractField(blockText, ['Required Documents', 'Documents']);
         const locationField = extractField(blockText, ['Location']);
 
@@ -192,11 +220,11 @@ function extractUpdatesFromGmail() {
 
         let cleanSummary = summaryParts.join(' ').trim();
         if (!cleanSummary) {
-          cleanSummary = stripNoise(lines.slice(1, 4).join(' ')).slice(0, 260);
+          cleanSummary = stripNoise(lines.slice(1, 5).join(' ')).slice(0, 280);
         }
         if (cleanSummary.length < 25) return;
 
-        const lastDate = parseDateIso(endDateField || blockText);
+        const lastDate = parseDateIso(endDateField, blockText);
         const eligibilityText = eligibilityField || 'Check official notification details for post-wise qualification and age limits.';
         const docItems = docsField
           ? docsField.split(/[,;|]/).map(d => stripNoise(d)).filter(d => d.length > 2).slice(0, 6).map(d => ({ en: d, te: d }))
@@ -205,14 +233,14 @@ function extractUpdatesFromGmail() {
               { en: 'Aadhaar Card, Passport Photo & Signature', te: 'ఆధార్ కార్డు, పాస్‌పోర్ట్ ఫోటో & సంతకం' }
             ];
 
-        seenTitles.push(titleLine);
-        const slug = `${makeSlug(titleLine)}-${msgDateIso}`;
+        seenTitles.push(header);
+        const slug = `${makeSlug(header)}-${msgDateIso}`;
 
         extracted.push({
           id: makeId(slug),
           slug: slug,
-          category: inferCategory(titleLine + ' ' + cleanSummary),
-          title: { en: titleLine, te: titleLine },
+          category: inferCategory(header + ' ' + cleanSummary),
+          title: { en: header, te: header },
           summary: { en: cleanSummary, te: cleanSummary },
           eligibility: { en: eligibilityText, te: eligibilityText },
           lastDate: lastDate,
