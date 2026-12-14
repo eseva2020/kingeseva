@@ -156,7 +156,7 @@ body::after {
   box-shadow: 0 0 0 3px rgba(67, 216, 213, 0.16), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
 }
 
-/* 5. Continuous Marquee Ticker with Edge Fade & WCAG Pause Control */
+/* 5. Dual Opposing Marquee Ticker (Top: Updates -> Right, Bottom: Services -> Left) */
 .marquee-ribbon {
   position: relative;
   display: flex;
@@ -164,15 +164,23 @@ body::after {
   gap: 16px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 16px max(4.5vw, 18px);
-  background: linear-gradient(180deg, rgba(16, 39, 61, 0.48), rgba(10, 24, 38, 0.85));
+  padding: 14px max(4.5vw, 18px);
+  background: linear-gradient(180deg, rgba(16, 39, 61, 0.48), rgba(10, 24, 38, 0.88));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   overflow: hidden;
 }
 
-.marquee-viewport {
+.marquee-rows {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.marquee-viewport {
+  width: 100%;
   min-width: 0;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
@@ -182,7 +190,7 @@ body::after {
 .marquee-track {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 18px;
   width: max-content;
 }
 
@@ -193,11 +201,17 @@ body::after {
   white-space: nowrap;
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.6px;
   color: #cfd8e3;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 999px;
   transition: color 0.2s, background-color 0.2s;
+}
+.marquee-left .marquee-item {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #a9b8c8;
 }
 .marquee-item:hover {
   color: var(--gold-light);
@@ -217,6 +231,9 @@ body::after {
   color: var(--cyan);
   font-size: 10px;
   opacity: 0.85;
+}
+.marquee-left .marquee-dot {
+  color: var(--gold);
 }
 
 .ribbon-toggle {
@@ -240,12 +257,19 @@ body::after {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes king-marquee-scroll {
+  @keyframes king-marquee-left {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
   }
-  .marquee-track {
-    animation: king-marquee-scroll 34s linear infinite;
+  @keyframes king-marquee-right {
+    from { transform: translateX(-50%); }
+    to { transform: translateX(0); }
+  }
+  .marquee-track.marquee-right {
+    animation: king-marquee-right 38s linear infinite;
+  }
+  .marquee-track.marquee-left {
+    animation: king-marquee-left 34s linear infinite;
   }
   .marquee-ribbon:hover .marquee-track,
   .marquee-ribbon:focus-within .marquee-track,
@@ -401,4 +425,18 @@ body::after {
 .footer-main > div:not(.footer-brand) > a:hover::after,
 .footer-main > div:not(.footer-brand) > button:hover::after {
   transform: scaleX(1);
+}
+
+@media (max-width: 700px) {
+  .marquee-ribbon {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .marquee-rows {
+    gap: 4px;
+  }
+  .ribbon-toggle {
+    padding: 6px 9px;
+    font-size: 10px;
+  }
 }

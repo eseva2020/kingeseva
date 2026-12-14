@@ -72,16 +72,38 @@ function Header({ lang, setLang }: {
 function LiveTicker({ updates }: { updates: Update[] }) {
     const { t, lang } = useSite();
     const [paused, setPaused] = useState(false);
-    const active = updates.filter(u => !u.lastDate || Date.parse(u.lastDate.length === 10 ? u.lastDate + 'T23:59:59+05:30' : u.lastDate) >= Date.now()).slice(0, 5);
-    const tickerItems = [
-        ...active.map(u => ({ href: '/updates', badge: lang === 'te' ? 'లైవ్' : 'LIVE', label: u.title[lang] })),
-        { href: '/services/pan-card', badge: '', label: t(uiCopy.ui_197.en, uiCopy.ui_197.te) },
-        { href: '/services/gst-registration', badge: '', label: t(uiCopy.ui_198.en, uiCopy.ui_198.te) },
-        { href: '/services/government-jobs', badge: '', label: t(uiCopy.ui_199.en, uiCopy.ui_199.te) },
-        { href: '/services/scholarships', badge: '', label: t(uiCopy.ui_200.en, uiCopy.ui_200.te) },
-        { href: '/services', badge: '', label: t(uiCopy.ui_201.en, uiCopy.ui_201.te) }
-    ];
-    return <div className={`marquee-ribbon ${paused ? 'is-paused' : ''}`} role="region" aria-label={t('Highlights and live opportunities', 'ముఖ్యాంశాలు మరియు తాజా అవకాశాలు')}><div className="marquee-viewport"><div className="marquee-track">{tickerItems.map((item, idx) => <a key={`a-${idx}`} className="marquee-item" href={item.href}>{item.badge && <span className="marquee-badge">{item.badge}</span>}<span>{item.label}</span><span className="marquee-dot" aria-hidden="true">✦</span></a>)}{tickerItems.map((item, idx) => <a key={`b-${idx}`} className="marquee-item" href={item.href} aria-hidden="true" tabIndex={-1}>{item.badge && <span className="marquee-badge">{item.badge}</span>}<span>{item.label}</span><span className="marquee-dot">✦</span></a>)}</div></div><button type="button" className="ribbon-toggle" onClick={() => setPaused(p => !p)}>{paused ? <Play size={13}/> : <Pause size={13}/>}<span>{paused ? t('Play', 'చలించు') : t('Pause', 'ఆపు')}</span></button></div>;
+    const active = updates.filter(u => !u.lastDate || Date.parse(u.lastDate.length === 10 ? u.lastDate + 'T23:59:59+05:30' : u.lastDate) >= Date.now()).slice(0, 10);
+    const updateItems = active.length
+        ? active.map(u => ({ href: `/updates?notice=${encodeURIComponent(u.id)}`, badge: lang === 'te' ? 'లైవ్' : 'LIVE', label: u.title[lang] }))
+        : [
+            { href: '/updates', badge: lang === 'te' ? 'లైవ్' : 'LIVE', label: t('Latest Government Jobs, Exams & Scholarships', 'తాజా ప్రభుత్వ ఉద్యోగాలు, పరీక్షలు & స్కాలర్‌షిప్స్') },
+            { href: '/jobs', badge: lang === 'te' ? 'ఉద్యోగాలు' : 'JOBS', label: t('Daily Verified Notifications & Application Assistance', 'రోజువారీ ధృవీకరించిన నోటిఫికేషన్లు & దరఖాస్తు సహాయం') }
+        ];
+    const serviceItems = categories.map((c, i) => ({
+        href: `/services#category-${i}`,
+        label: c.name[lang]
+    }));
+    const renderRow = (items: { href: string; badge?: string; label: string }[], dir: 'right' | 'left') => (
+        <div className="marquee-viewport">
+            <div className={`marquee-track marquee-${dir}`}>
+                {items.map((item, idx) => (
+                    <a key={`a-${dir}-${idx}`} className="marquee-item" href={item.href}>
+                        {item.badge && <span className="marquee-badge">{item.badge}</span>}
+                        <span>{item.label}</span>
+                        <span className="marquee-dot" aria-hidden="true">✦</span>
+                    </a>
+                ))}
+                {items.map((item, idx) => (
+                    <a key={`b-${dir}-${idx}`} className="marquee-item" href={item.href} aria-hidden="true" tabIndex={-1}>
+                        {item.badge && <span className="marquee-badge">{item.badge}</span>}
+                        <span>{item.label}</span>
+                        <span className="marquee-dot">✦</span>
+                    </a>
+                ))}
+            </div>
+        </div>
+    );
+    return <div className={`marquee-ribbon marquee-dual ${paused ? 'is-paused' : ''}`} role="region" aria-label={t('Live notifications and services ticker', 'తాజా నోటిఫికేషన్లు మరియు సేవల టిక్కర్')}><div className="marquee-rows">{renderRow(updateItems, 'right')}{renderRow(serviceItems, 'left')}</div><button type="button" className="ribbon-toggle" onClick={() => setPaused(p => !p)}>{paused ? <Play size={13}/> : <Pause size={13}/>}<span>{paused ? t('Play', 'చలించు') : t('Pause', 'ఆపు')}</span></button></div>;
 }
 function Intro() { const [show, setShow] = useState(false); const { t } = useSite(); useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches)
     return; try {
