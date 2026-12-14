@@ -280,6 +280,99 @@ function CommunityImpact() {
         </article>
     </section>;
 }
+const esevaVideos = [
+    { kind: 'top' as const, views: L('769K views', '7.69 లక్షల వ్యూస్'), age: L('Popular #1', 'టాప్ #1'), url: 'https://www.youtube.com/watch?v=26XiKXVVTVg', title: L('Ration Card Apply: Documents & Complete Process', 'రేషన్ కార్డు దరఖాస్తు: కావాల్సిన పత్రాలు & పూర్తి విధానం'), desc: L('Step-by-step guide to new ration card eligibility, household documents, and MeeSeva verification.', 'కొత్త రేషన్ కార్డు అర్హత, కుటుంబ సభ్యుల వివరాలు మరియు మీ-సేవ దరఖాస్తు విధానం.') },
+    { kind: 'top' as const, views: L('538K views', '5.38 లక్షల వ్యూస్'), age: L('Popular #2', 'టాప్ #2'), url: 'https://www.youtube.com/watch?v=3tOx9qm-wUk', title: L('Know PF Number (UAN) & Create EPFO Login', 'పీఎఫ్ నంబర్ (UAN) తెలుసుకోవడం & లాగిన్ క్రియేట్ చేయడం'), desc: L('Find your UAN number online, activate EPFO login, and manage password & e-KYC safely.', 'మీ UAN నంబర్ తెలుసుకొని EPFO పోర్టల్‌లో లాగిన్ మరియు పాస్‌వర్డ్ సెటప్ చేసే విధానం.') },
+    { kind: 'top' as const, views: L('534K views', '5.34 లక్షల వ్యూస్'), age: L('Popular #3', 'టాప్ #3'), url: 'https://www.youtube.com/watch?v=EnEvwT9Kiuk', title: L('Ayushman Bharat Yojana: Eligibility & Card Guide', 'ఆయుష్మాన్ భారత్ యోజన: అర్హతలు & కార్డు పూర్తి వివరాలు'), desc: L('Complete eligibility check and health coverage process under PM-JAY Ayushman Bharat scheme.', 'PM-JAY ఆయుష్మాన్ భారత్ హెల్త్ కార్డు అర్హతలు మరియు ఉచిత వైద్య సేవల వివరాలు.') },
+    { kind: 'top' as const, views: L('531K views', '5.31 లక్షల వ్యూస్'), age: L('Popular #4', 'టాప్ #4'), url: 'https://www.youtube.com/watch?v=8scB8vxfDQE', title: L('How to Get MeeSeva Login | Complete Setup Guide', 'మీ-సేవ లాగిన్ పొందడం ఎలా? పూర్తి వివరాలు'), desc: L('Clear overview of MeeSeva center requirements, registration workflow, and citizen portal access.', 'మీ-సేవ కేంద్రం ఏర్పాటు, రిజిస్ట్రేషన్ ప్రక్రియ మరియు సేవల యాక్సెస్ గురించిన పూర్తి సమాచారం.') },
+    { kind: 'latest' as const, views: L('1.3K views', '1.3K వ్యూస్'), age: L('Latest', 'తాజా వీడియో'), url: 'https://www.youtube.com/watch?v=vkrLBvZdPvI', title: L('Police Jobs Guide: Eligibility to Syllabus Breakdown', 'పోలీస్ ఉద్యోగాలకు ప్రిపరేషన్: అర్హత నుండి సిలబస్ వరకు'), desc: L('Compare Telangana Police notifications, physical standards, and exam syllabus to choose the right post.', 'తెలంగాణ పోలీస్ ఉద్యోగాల్లో ఏ పోస్టు ఎవరికి ఉత్తమం, అర్హతలు మరియు సిలబస్ పూర్తి వివరాలు.') },
+    { kind: 'latest' as const, views: L('2.1K views', '2.1K వ్యూస్'), age: L('Latest', 'తాజా వీడియో'), url: 'https://www.youtube.com/watch?v=Cf_GNzlaIVI', title: L('Anganwadi 15,982 Posts: District Last Dates 2026', 'అంగన్‌వాడీ 15,982 పోస్టులు: జిల్లాల వారీగా చివరి తేదీలు'), desc: L('District-wise notification timelines, age limits, and offline/online application checklists for Anganwadi posts.', 'జిల్లాల వారీగా అంగన్‌వాడీ టీచర్ & హెల్పర్ పోస్టుల దరఖాస్తు తేదీలు మరియు అవసరమైన పత్రాలు.') },
+    { kind: 'latest' as const, views: L('34K views', '34K వ్యూస్'), age: L('Latest', 'తాజా వీడియో'), url: 'https://www.youtube.com/watch?v=7FgR-OXedxs', title: L('New Driving Licence Online | Sarathi Portal 2026', 'కొత్త డ్రైవింగ్ లైసెన్స్ ఆన్‌లైన్ | సారథి పోర్టల్ ప్రాసెస్'), desc: L('Complete Sarathi Parivahan tutorial for LLR, slot booking, Aadhaar e-KYC, and Driving Licence application.', 'సారథి పోర్టల్ ద్వారా LLR, స్లాట్ బుకింగ్ మరియు కొత్త డ్రైవింగ్ లైసెన్స్ పొందే పూర్తి విధానం.') },
+    { kind: 'latest' as const, views: L('9.6K views', '9.6K వ్యూస్'), age: L('Latest', 'తాజా వీడియో'), url: 'https://www.youtube.com/watch?v=IAQQTXwzlXY', title: L('New Pension Update Telangana 2026 | MeeSeva Process', 'తెలంగాణ కొత్త పెన్షన్ అప్‌డేట్ 2026 | 57 ఏళ్ల వయసు వివరాలు'), desc: L('Important pension eligibility update for 57+ age applicants and required MeeSeva documentation.', '57 ఏళ్లు నిండిన వారికి కొత్త పెన్షన్ దరఖాస్తు నిబంధనలు మరియు కావాల్సిన సర్టిఫికెట్ల వివరాలు.') }
+];
+function VideoShowcase() {
+    const { t, lang } = useSite();
+    const [tab, setTab] = useState<'all' | 'top' | 'latest'>('all');
+    const stage = useRef<HTMLElement>(null);
+    const viewport = useRef<HTMLDivElement>(null);
+    const track = useRef<HTMLDivElement>(null);
+    const [canPin, setCanPin] = useState(false);
+    const list = esevaVideos.filter(v => tab === 'all' || v.kind === tab);
+    useEffect(() => {
+        const s = stage.current, v = viewport.current, tr = track.current;
+        if (!s || !v || !tr) return;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        let raf = 0;
+        const update = () => {
+            raf = 0;
+            const maxX = Math.max(0, tr.scrollWidth - v.clientWidth);
+            const desktop = window.innerWidth > 900 && !reduced.matches && maxX > 20;
+            setCanPin(desktop);
+            s.style.setProperty('--v-max-x', `${maxX}px`);
+            if (!desktop) {
+                s.style.setProperty('--v-progress', '0');
+                return;
+            }
+            const rect = s.getBoundingClientRect();
+            const maxScroll = Math.max(1, s.offsetHeight - window.innerHeight);
+            const p = Math.min(1, Math.max(0, -rect.top / maxScroll));
+            s.style.setProperty('--v-progress', String(p));
+        };
+        const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        reduced.addEventListener('change', onScroll);
+        update();
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); reduced.removeEventListener('change', onScroll); };
+    }, [tab]);
+    const nudge = (dir: -1 | 1) => {
+        const s = stage.current, v = viewport.current;
+        if (canPin && s) {
+            window.scrollBy({ top: dir * Math.round(window.innerHeight * 0.55), behavior: 'smooth' });
+        } else if (v) {
+            v.scrollBy({ left: dir * 320, behavior: 'smooth' });
+        }
+    };
+    return <section ref={stage} className={`video-showcase-stage ${canPin ? 'is-pinned' : ''}`} aria-label={t('Top and Latest YouTube Videos', 'టాప్ & తాజా యూట్యూబ్ వీడియోలు')}>
+        <div className="video-showcase-sticky section">
+            <div className="video-head">
+                <div>
+                    <Eyebrow>@ESEVA2020 VIDEO GUIDES</Eyebrow>
+                    <h2>{t('Top & Latest', 'టాప్ & తాజా')}<br/><em>{t('YouTube Guides', 'యూట్యూబ్ వీడియోలు')}</em></h2>
+                </div>
+                <div className="video-controls">
+                    <div className="filters" style={{ marginBottom: 0 }}>
+                        <button aria-pressed={tab === 'all'} onClick={() => setTab('all')}>{t('All Videos (8)', 'అన్నీ (8)')}</button>
+                        <button aria-pressed={tab === 'top'} onClick={() => setTab('top')}>{t('Top Popular', 'టాప్ పాపులర్')}</button>
+                        <button aria-pressed={tab === 'latest'} onClick={() => setTab('latest')}>{t('Latest', 'తాజావి')}</button>
+                    </div>
+                    <div className="video-arrows">
+                        <button type="button" onClick={() => nudge(-1)} aria-label={t('Scroll previous videos', 'వెనుక వీడియోలు చూడండి')}>←</button>
+                        <button type="button" onClick={() => nudge(1)} aria-label={t('Scroll next videos', 'తర్వాతి వీడియోలు చూడండి')}>→</button>
+                    </div>
+                </div>
+            </div>
+            <div ref={viewport} className="video-viewport">
+                <div ref={track} className="video-track">
+                    {list.map((vid, idx) => (
+                        <article key={vid.url} className="video-card">
+                            <div className="video-card-top">
+                                <span className="video-num">{String(idx + 1).padStart(2, '0')}</span>
+                                <span className={`video-tag ${vid.kind === 'top' ? 'is-top' : 'is-latest'}`}>{vid.age[lang]} · {vid.views[lang]}</span>
+                            </div>
+                            <h3>{vid.title[lang]}</h3>
+                            <p>{vid.desc[lang]}</p>
+                            <a className="text-link" href={vid.url} target="_blank" rel="noopener noreferrer">
+                                <Youtube size={16}/>{t('Watch Video', 'వీడియో చూడండి')}<ArrowUpRight size={15}/>
+                            </a>
+                        </article>
+                    ))}
+                </div>
+            </div>
+            <div className="video-progress-track" aria-hidden="true"><span className="video-progress-fill"/></div>
+        </div>
+    </section>;
+}
 function AboutSection({ full = false }: {
     full?: boolean;
 }) { const { t } = useSite(); return <section className={`about section ${full ? 'about-page' : ''}`}><DesktopDisplay label={t('Mac-style desktop displaying the KING e-Seva Services website', 'కింగ్ ఈ-సేవ వెబ్‌సైట్ చూపిస్తున్న మ్యాక్ తరహా కంప్యూటర్')}/><div className="about-copy"><Eyebrow>{t(uiCopy.ui_074.en, uiCopy.ui_074.te)}</Eyebrow>{full ? <h1>{t(uiCopy.ui_014.en, uiCopy.ui_014.te)}<br /><em>{t(uiCopy.ui_075.en, uiCopy.ui_075.te)}</em></h1> : <h2>{t(uiCopy.ui_076.en, uiCopy.ui_076.te)}<br />{t(uiCopy.ui_077.en, uiCopy.ui_077.te)} <em>{t(uiCopy.ui_075.en, uiCopy.ui_075.te)}</em></h2>}<p>{t(uiCopy.ui_078.en, uiCopy.ui_078.te)}</p><div className="trust-points">{[[Headphones, t(uiCopy.ui_079.en, uiCopy.ui_079.te)], [FileText, t(uiCopy.ui_080.en, uiCopy.ui_080.te)], [Layers3, t(uiCopy.ui_081.en, uiCopy.ui_081.te)], [MessageCircle, t(uiCopy.ui_082.en, uiCopy.ui_082.te)]].map(([Icon, text], i) => { const I = Icon as typeof Headphones; return <span key={i}><I size={18}/>{text as string}</span>; })}</div>{!full && <a className="text-link" href="/about">{t(uiCopy.ui_083.en, uiCopy.ui_083.te)}<ArrowUpRight size={17}/></a>}</div></section>; }
@@ -376,7 +469,7 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     useEffect(() => {
         if (typeof window === 'undefined' || !matchMedia('(pointer:fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const onMove = (e: PointerEvent) => {
-            const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.category-card, .update-card, .contact-grid article, .detail-aside, .channel-card, .impact-stat');
+            const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.category-card, .update-card, .contact-grid article, .detail-aside, .channel-card, .impact-stat, .video-card');
             if (!card) return;
             const r = card.getBoundingClientRect();
             card.style.setProperty('--mx', `${e.clientX - r.left}px`);
@@ -397,7 +490,7 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     const service = services.find(s => normalized === `/services/${s.slug}`);
     let page: ReactNode;
     if (normalized === '/')
-        page = <><Intro /><Hero /><LiveTicker updates={updates}/><ServicesSection /><Process /><Updates updates={updates}/><AboutSection /><CommunityImpact /><CTA /></>;
+        page = <><Intro /><Hero /><LiveTicker updates={updates}/><ServicesSection /><Process /><Updates updates={updates}/><AboutSection /><CommunityImpact /><VideoShowcase /><CTA /></>;
     else if (normalized === '/services')
         page = <ServicesSection full/>;
     else if (service)

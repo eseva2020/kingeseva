@@ -674,3 +674,210 @@ body::after {
     grid-template-columns: 1fr;
   }
 }
+
+/* 11. Pinned Horizontal Scroll Track for Top & Latest YouTube Videos (SuperAI Style) */
+.video-showcase-stage {
+  position: relative;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: radial-gradient(ellipse at 70% 25%, rgba(67, 216, 213, 0.06), transparent 60%), #081725;
+}
+.video-showcase-stage.is-pinned {
+  min-height: 215vh;
+  overflow: clip;
+}
+.video-showcase-sticky {
+  padding-top: 76px;
+  padding-bottom: 64px;
+}
+.video-showcase-stage.is-pinned .video-showcase-sticky {
+  position: sticky;
+  top: 78px;
+}
+
+.video-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+  flex-wrap: wrap;
+  margin-bottom: 34px;
+}
+.video-head .eyebrow {
+  margin-bottom: 14px;
+}
+.video-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.video-arrows {
+  display: flex;
+  gap: 8px;
+}
+.video-arrows button {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(16, 39, 61, 0.55);
+  color: var(--gold-light);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.video-arrows button:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.video-viewport {
+  overflow: hidden;
+  padding: 6px 2px 18px;
+}
+.video-showcase-stage:not(.is-pinned) .video-viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.video-track {
+  display: flex;
+  gap: 20px;
+  width: max-content;
+  transform: translate3d(calc(-1 * var(--v-progress, 0) * var(--v-max-x, 0px)), 0, 0);
+  will-change: transform;
+}
+
+.video-card {
+  position: relative;
+  overflow: hidden;
+  width: clamp(290px, 26vw, 360px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 26px 22px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025));
+  border: 1px solid var(--line);
+  scroll-snap-align: start;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.video-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(67, 216, 213, 0.14), rgba(216, 187, 125, 0.08) 45%, transparent 75%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.video-card:hover::before {
+  opacity: 1;
+}
+.video-card > * {
+  position: relative;
+  z-index: 1;
+}
+.video-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(67, 216, 213, 0.52);
+  box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.65);
+}
+
+.video-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.video-num {
+  font-size: clamp(46px, 4.4vw, 64px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(216, 187, 125, 0.48);
+  transition: -webkit-text-stroke-color 0.3s ease, transform 0.3s ease;
+}
+.video-card:hover .video-num {
+  -webkit-text-stroke-color: var(--cyan);
+  transform: scale(1.06);
+}
+
+.video-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.video-tag.is-top {
+  color: var(--gold-light);
+  background: rgba(216, 187, 125, 0.14);
+  border: 1px solid rgba(216, 187, 125, 0.35);
+}
+.video-tag.is-latest {
+  color: var(--cyan);
+  background: rgba(67, 216, 213, 0.12);
+  border: 1px solid rgba(67, 216, 213, 0.32);
+}
+
+.video-card h3 {
+  font-size: 18px;
+  line-height: 1.4;
+  color: #f4f8ff;
+  margin-bottom: 12px;
+}
+.video-card p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #a9b8c8;
+  margin-bottom: 18px;
+  flex: 1;
+}
+.video-card .text-link {
+  margin-top: auto;
+  color: var(--cyan);
+  font-weight: 600;
+}
+.video-card .text-link:hover {
+  color: var(--gold-light);
+}
+
+.video-progress-track {
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.video-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--gold), var(--gold-light));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--v-progress, 0.15));
+  transition: transform 0.08s linear;
+}
+.video-showcase-stage:not(.is-pinned) .video-progress-track {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .video-showcase-sticky {
+    padding-top: 56px;
+    padding-bottom: 48px;
+  }
+  .video-card {
+    width: 280px;
+    padding: 22px 20px 18px;
+  }
+}
