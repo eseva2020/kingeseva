@@ -456,10 +456,13 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
       const refresh = async () => { 
         try {
           let rows: unknown;
-          try {
-            const response = await fetch('/api/customer/website-updates', {cache:'no-store'});
-            if (response.ok) rows = await response.json();
-          } catch {}
+          const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+          if (isLocal) {
+            try {
+              const response = await fetch('/api/customer/website-updates', {cache:'no-store'});
+              if (response.ok) rows = await response.json();
+            } catch {}
+          }
           if (!Array.isArray(rows)) {
             const fallback = await fetch('/updates.json', {cache:'no-store'});
             if (fallback.ok) rows = await fallback.json();
