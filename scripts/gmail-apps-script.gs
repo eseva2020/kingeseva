@@ -175,12 +175,11 @@ function extractUpdatesFromGmail() {
         .replace(/\*/g, '')
         .replace(/([^\n.!?])\n([a-z(])/g, '$1 $2');
 
-      // Drop audit headers and footers cleanly
-      body = body.replace(/OFFICIAL VERIFICATION[\s\S]*?(?=Card \d|MESSAGE \d|PART [A-Z1-9]|Closing|SHRESHTA|TG TET|BHEL|ECIL|$)/i, '');
-      body = body.replace(/Internal Verification[\s\S]*?(?=Card \d|FORMAT \d|$)/i, '');
+      // Drop ONLY the audit verification matrix block cleanly (stop at next heading/divider, never eat whole email)
+      body = body.replace(/(?:OFFICIAL VERIFICATION|Internal Verification)[^\n]*(?:\n(?!(?:PART\s+[A-Z0-9]|FORMAT\s+\d|Card\s+\d|MESSAGE\s+\d|---|🔥|📌|🚨)).*){0,45}/gi, '');
 
       // Split across ALL 4 email heading styles
-      const splitRegex = /\n(?=(?:[^\n]*?(?:JOB|ADMISSION|SCHOLARSHIP|EXAM|PSU|DEFENCE|HYDERABAD|TELANGANA)\s+ALERT\s*[–-])|(?:---\s*MESSAGE\s+\d+)|(?:Card\s+\d+\s*\n)|(?:[•\-]\s*\[(?:CLOSES|SPOT|NEW|LAST))|(?:\d+\.\s+[A-Z][^:\n]{8,90}(?:—|:)))/gi;
+      const splitRegex = /\n(?=(?:[^\n]*?(?:JOB|ADMISSION|SCHOLARSHIP|EXAM|PSU|DEFENCE|HYDERABAD|TELANGANA)\s+ALERT\s*[–-])|(?:(?:---\s*)?MESSAGE\s+\d+[\s:(–-])|(?:Card\s+\d+[\s:–-]*\n)|(?:[•\-]\s*\[(?:CLOSES|SPOT|NEW|LAST))|(?:\d+[.)]\s+[A-Z][^:\n]{8,90}(?:—|:)))/gi;
       const sections = body.split(splitRegex);
 
       sections.forEach(rawBlock => {
@@ -188,12 +187,18 @@ function extractUpdatesFromGmail() {
         if (lines.length < 2) return;
 
         let header = stripNoise(lines[0])
-          .replace(/^(?:Card\s+\d+|---\s*MESSAGE\s+\d+:?|\d+\.)\s*/i, '')
+          .replace(/^(?:Card\s+\d+[\s:–-]*|(?:---\s*)?MESSAGE\s+\d+[\s:(–-]*|\d+[.)]\s*)/i, '')
           .replace(/^\[[^\]]+\]\s*/, '')
           .replace(/^[A-Z\s/]+ALERT\s*[–-]\s*/i, '')
+          .replace(/^(?:EXTREME LOCAL URGENCY|URGENT|BREAKING)\s*:\s*/i, '')
           .replace(/\s*---\s*$/, '')
           .replace(/\s*\((?:CLOSES TODAY|CLOSES TOMORROW|\d+ DAYS LEFT|LAST DAY TODAY!?)\)\s*$/i, '')
           .trim();
+
+        // Remove unmatched trailing ')' if original was "MESSAGE 1 (TITLE)"
+        if (header.endsWith(')') && !header.includes('(')) {
+          header = header.slice(0, -1).trim();
+        }
 
         // Handle lines where Card N is on line 0 and actual title is on line 1
         if (/^(?:Card\s+\d+|)$/i.test(lines[0].trim()) && lines[1]) {
