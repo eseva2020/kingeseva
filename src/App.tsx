@@ -294,47 +294,58 @@ function VideoShowcase() {
     const { t, lang } = useSite();
     const [tab, setTab] = useState<'all' | 'top' | 'latest'>('all');
     const stage = useRef<HTMLElement>(null);
+    const stickyRef = useRef<HTMLDivElement>(null);
     const viewport = useRef<HTMLDivElement>(null);
     const track = useRef<HTMLDivElement>(null);
     const [canPin, setCanPin] = useState(false);
     const list = esevaVideos.filter(v => tab === 'all' || v.kind === tab);
     useEffect(() => {
-        const s = stage.current, v = viewport.current, tr = track.current;
-        if (!s || !v || !tr) return;
+        const s = stage.current, st = stickyRef.current, v = viewport.current, tr = track.current;
+        if (!s || !st || !v || !tr) return;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         let raf = 0;
+        let maxScroll = 1;
+        let pinnedMode = false;
+        const measure = () => {
+            const maxX = Math.max(0, tr.scrollWidth - v.clientWidth);
+            pinnedMode = window.innerWidth > 900 && !reduced.matches && maxX > 20;
+            setCanPin(prev => (prev === pinnedMode ? prev : pinnedMode));
+            s.style.setProperty('--v-max-x', `${maxX}px`);
+            if (pinnedMode) {
+                const runway = Math.max(320, Math.round(maxX * 0.7));
+                s.style.minHeight = `${st.offsetHeight + runway}px`;
+                maxScroll = runway;
+            } else {
+                s.style.minHeight = '0px';
+                s.style.setProperty('--v-progress', '0');
+            }
+        };
         const update = () => {
             raf = 0;
-            const maxX = Math.max(0, tr.scrollWidth - v.clientWidth);
-            const desktop = window.innerWidth > 900 && !reduced.matches && maxX > 20;
-            setCanPin(desktop);
-            s.style.setProperty('--v-max-x', `${maxX}px`);
-            if (!desktop) {
-                s.style.setProperty('--v-progress', '0');
-                return;
-            }
+            if (!pinnedMode) return;
             const rect = s.getBoundingClientRect();
-            const maxScroll = Math.max(1, s.offsetHeight - window.innerHeight);
-            const p = Math.min(1, Math.max(0, -rect.top / maxScroll));
+            const p = Math.min(1, Math.max(0, (78 - rect.top) / Math.max(1, maxScroll)));
             s.style.setProperty('--v-progress', String(p));
         };
         const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+        const onResize = () => { measure(); update(); };
         window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll);
-        reduced.addEventListener('change', onScroll);
+        window.addEventListener('resize', onResize);
+        reduced.addEventListener('change', onResize);
+        measure();
         update();
-        return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); reduced.removeEventListener('change', onScroll); };
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); reduced.removeEventListener('change', onResize); };
     }, [tab]);
     const nudge = (dir: -1 | 1) => {
         const s = stage.current, v = viewport.current;
         if (canPin && s) {
-            window.scrollBy({ top: dir * Math.round(window.innerHeight * 0.55), behavior: 'smooth' });
+            window.scrollBy({ top: dir * 340, behavior: 'smooth' });
         } else if (v) {
             v.scrollBy({ left: dir * 320, behavior: 'smooth' });
         }
     };
     return <section ref={stage} className={`video-showcase-stage ${canPin ? 'is-pinned' : ''}`} aria-label={t('Top and Latest YouTube Videos', 'టాప్ & తాజా యూట్యూబ్ వీడియోలు')}>
-        <div className="video-showcase-sticky section">
+        <div ref={stickyRef} className="video-showcase-sticky section">
             <div className="video-head">
                 <div>
                     <Eyebrow>@ESEVA2020 VIDEO GUIDES</Eyebrow>

@@ -682,12 +682,11 @@ body::after {
   background: radial-gradient(ellipse at 70% 25%, rgba(67, 216, 213, 0.06), transparent 60%), #081725;
 }
 .video-showcase-stage.is-pinned {
-  min-height: 215vh;
   overflow: clip;
 }
 .video-showcase-sticky {
-  padding-top: 76px;
-  padding-bottom: 64px;
+  padding-top: 48px;
+  padding-bottom: 40px;
 }
 .video-showcase-stage.is-pinned .video-showcase-sticky {
   position: sticky;
