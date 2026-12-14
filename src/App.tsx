@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
-import { ArrowUpRight, ArrowRight, ArrowDown, Check, ChevronDown, X, Menu, Pause, Play, Landmark, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Globe2, MessageCircle, Phone, MapPin, ShieldCheck, Search, CheckCircle2, Sparkles, Layers3, Headphones, Send, Download, Mail, ExternalLink, WifiOff, Crown, ClipboardList, CircleHelp, Map, HeartHandshake, Wallet, Shield, Plane, Printer } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, ArrowDown, Check, ChevronDown, X, Menu, Pause, Play, Youtube, Users, Eye, Video, Landmark, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Globe2, MessageCircle, Phone, MapPin, ShieldCheck, Search, CheckCircle2, Sparkles, Layers3, Headphones, Send, Download, Mail, ExternalLink, WifiOff, Crown, ClipboardList, CircleHelp, Map, HeartHandshake, Wallet, Shield, Plane, Printer } from 'lucide-react';
 import { categories, services, updateCategories, L } from './data';
 import type { Business, Lang, Service, Update } from './types';
 import defaultBusiness from '../public/business.json';
@@ -194,6 +194,92 @@ function Updates({ full = false, jobs = false, updates }: {
     jobs?: boolean;
     updates: Update[];
 }) { const { t, lang, assist, business } = useSite(); const [filter, setFilter] = useState(jobs ? 'Government Jobs' : 'All updates'); const [archived,setArchived]=useState(false); const expired=(u:Update)=>!!u.lastDate && Date.parse(u.lastDate.length===10 ? u.lastDate+'T23:59:59+05:30' : u.lastDate)<Date.now(); const visible = updates.filter(u => (filter === 'All updates' || u.category === filter) && expired(u)===archived); const [noticeId,setNoticeId]=useState<string|null>(null); useEffect(()=>{setNoticeId(new URLSearchParams(window.location.search).get("notice"));},[]); if(noticeId){const item=updates.find(u=>u.id===noticeId); return item ? <NotificationDetails item={item} lang={lang} business={business}/> : <section className="section"><h1>{t("Notification details","Notification వివరాలు")}</h1><p>{t("This notification is loading or is no longer available in the current published list.","ఈ Notification load అవుతోంది లేదా ప్రస్తుత published listలో అందుబాటులో లేదు.")}</p><a href="/updates" className="text-link">{t("View current notifications","ప్రస్తుత Notifications చూడండి")}</a></section>;} return <section className={`updates section ${full ? 'updates-page' : ''}`}><div className="section-heading"><div><Eyebrow>{t(uiCopy.ui_055.en, uiCopy.ui_055.te)}</Eyebrow>{full ? <h1>{jobs ? t(uiCopy.ui_056.en, uiCopy.ui_056.te) : t(uiCopy.ui_057.en, uiCopy.ui_057.te)}<br /><em>{jobs ? t(uiCopy.ui_058.en, uiCopy.ui_058.te) : t(uiCopy.ui_059.en, uiCopy.ui_059.te)}</em></h1> : <h2>{t(uiCopy.ui_057.en, uiCopy.ui_057.te)}<br /><em>{t(uiCopy.ui_059.en, uiCopy.ui_059.te)}</em></h2>}</div>{!full ? <a className="text-link" href="/updates">{t(uiCopy.ui_060.en, uiCopy.ui_060.te)}<ArrowUpRight size={17}/></a> : <p>{t(uiCopy.ui_061.en, uiCopy.ui_061.te)}</p>}</div><p className="registration-benefits" style={{marginBottom:24,padding:16,border:"1px solid var(--line)",borderRadius:12}}>{t("More than notifications: register to request services, track your applications and see relevant updates when published in your account.","Notifications మాత్రమే కాదు—register అయితే service requests పెట్టవచ్చు, applications track చేయవచ్చు, మీ accountలో సంబంధిత updates చూడవచ్చు.")} <a className="text-link" href={getSafeCustomerUrl(business.customerPortalUrl, 'intent=register')}>{t("Register / Login","రిజిస్టర్ / లాగిన్")} →</a></p><div className="filters">{(full ? updateCategories : updateCategories.slice(0, 4)).map(c => <button key={c.en} aria-pressed={filter === c.en} onClick={() => setFilter(c.en)}>{c[lang]}</button>)}</div>{full&&<div className="filters" aria-label={t("Update status","అప్‌డేట్ స్థితి")}><button aria-pressed={!archived} onClick={()=>setArchived(false)}>{t("Current updates","ప్రస్తుత సమాచారం")}</button><button aria-pressed={archived} onClick={()=>setArchived(true)}>{t("Past deadlines","గడువు ముగిసిన సమాచారం")}</button></div>}{archived&&<p className="archive-notice">{t("Past notices for reference only. These application windows have ended.","ఇవి పాత నోటీసులు మాత్రమే. ఈ దరఖాస్తుల గడువులు ముగిశాయి.")}</p>}{visible.length ? <div className="update-grid">{visible.slice(0, full ? 100 : 3).map(u => <article className="update-card" key={u.id}><span className="pill">{updateCategories.find(c => c.en === u.category)?.[lang] || t(uiCopy.ui_062.en, uiCopy.ui_062.te)}</span><time dateTime={u.publishedAt}>{(u.publishedAt && !Number.isNaN(Date.parse(u.publishedAt)) ? new Date(u.publishedAt).toLocaleDateString(lang === 'en' ? 'en-IN' : 'te-IN') : t('Date not provided','తేదీ ఇవ్వలేదు'))}</time><h3>{u.title[lang]}</h3>{expired(u)&&<span className="pill">{t("Deadline passed","గడువు ముగిసింది")}</span>}<p>{u.summary[lang]}</p><a className="text-link" href={`/updates?notice=${encodeURIComponent(u.id)}`}>{t("More details","పూర్తి వివరాలు")} <ArrowUpRight size={16}/></a><dl><dt>{t(uiCopy.ui_063.en, uiCopy.ui_063.te)}</dt><dd>{u.eligibility[lang]}</dd>{u.lastDate && <><dt>{t(uiCopy.ui_064.en, uiCopy.ui_064.te)}</dt><dd>{(!Number.isNaN(Date.parse(u.lastDate)) ? new Date(u.lastDate).toLocaleDateString(lang === 'en' ? 'en-IN' : 'te-IN') : t('Date not provided','తేదీ ఇవ్వలేదు'))}</dd></>}</dl><details className="update-documents"><summary><ClipboardList size={17}/>{t('Documents to prepare','సిద్ధం చేసుకోవాల్సిన పత్రాలు')}<ChevronDown size={16}/></summary><ul>{u.documents?.map((d,i)=><li key={i}>{d[lang]}</li>)}</ul>{u.documentNote&&<p>{u.documentNote[lang]}</p>}</details><button className="text-link" onClick={() => assist(u.title[lang])}>{expired(u)?t("Ask about this past notice","ఈ పాత నోటీసు గురించి అడగండి"):t(uiCopy.ui_066.en, uiCopy.ui_066.te)}<ArrowRight size={15}/></button></article>)}</div> : <div className="updates-empty"><div className="empty-icon"><FileText size={28} strokeWidth={1.2}/><span /></div><div><h3>{t("No current notices in this view.","ఈ విభాగంలో ప్రస్తుతం నోటీసులు లేవు.")}</h3><p>{t("Browse the updates page for verified notices and past deadlines.","ధృవీకరించిన సమాచారం, పాత నోటీసుల కోసం అప్‌డేట్స్ పేజీ చూడండి.")}</p><a className="text-link" href="/updates">{t("Browse updates & past deadlines","అప్‌డేట్స్ & పాత నోటీసులు చూడండి")}</a></div><a href="/contact" className="text-link">{t(uiCopy.ui_069.en, uiCopy.ui_069.te)}<ArrowUpRight size={18}/></a></div>}</section>; }
+function MeterValue({ target, decimals = 0, suffix = '+', active }: { target: number; decimals?: number; suffix?: string; active: boolean }) {
+    const formatNum = (val: number) =>
+        decimals > 0 ? val.toFixed(decimals) : Math.round(val).toLocaleString('en-IN');
+    const [display, setDisplay] = useState(() => `${formatNum(target)}${suffix}`);
+    useEffect(() => {
+        if (!active || typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setDisplay(`${formatNum(target)}${suffix}`);
+            return;
+        }
+        let raf = 0;
+        const start = performance.now();
+        const duration = 1750;
+        const step = (now: number) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3.2);
+            setDisplay(`${formatNum(target * eased)}${suffix}`);
+            if (p < 1) raf = requestAnimationFrame(step);
+            else setDisplay(`${formatNum(target)}${suffix}`);
+        };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+    }, [active, target, decimals, suffix]);
+    return <span className="meter-value">{display}</span>;
+}
+function CommunityImpact() {
+    const { t, lang } = useSite();
+    const ref = useRef<HTMLElement>(null);
+    const [animate, setAnimate] = useState(false);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || typeof IntersectionObserver === 'undefined') return;
+        const io = new IntersectionObserver(entries => {
+            if (entries.some(e => e.isIntersecting)) {
+                setAnimate(true);
+                io.disconnect();
+            }
+        }, { threshold: 0.22 });
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
+    const metrics = [
+        { target: 301000, decimals: 0, suffix: '+', label: t('YouTube Subscribers (@ESeva2020)', 'యూట్యూబ్ సబ్‌స్క్రైబర్లు (@ESeva2020)'), icon: Users },
+        { target: 36.5, decimals: 1, suffix: 'M+', label: t('Total Video Views (3.65 Cr+)', 'మొత్తం వీడియో వ్యూస్ (3.65 కోట్లు+)'), icon: Eye },
+        { target: 743, decimals: 0, suffix: '+', label: t('Helpful Guides & Job Videos', 'సమాచార & జాబ్ వీడియోలు'), icon: Video },
+        { target: services.length, decimals: 0, suffix: '+', label: t('Digital & Govt Services (Since 2020)', 'డిజిటల్ & ప్రభుత్వ సేవలు (2020 నుండి)'), icon: Layers3 }
+    ];
+    const topics = [
+        L('MeeSeva & Citizen IDs (Ration, PAN 2.0, DL, EPFO)', 'మీ-సేవ & సిటిజన్ సేవలు (రేషన్ కార్డు, పాన్ 2.0, DL, EPFO)'),
+        L('Telangana & Central Schemes (Indiramma, Rythu Bharosa, PM Kisan)', 'ప్రభుత్వ పథకాలు (ఇందిరమ్మ ఇళ్లు, రైతు భరోసా, PM కిసాన్)'),
+        L('Jobs Corner & Exams (TGPSC, Police, SSC, RRB, TET, ePASS)', 'ఉద్యోగాలు & పరీక్షలు (TGPSC, పోలీస్, SSC, RRB, టెట్, ఈపాస్)'),
+        L('PwD & Pension Services (UDID Card, SADAREM, KYC)', 'దివ్యాంగ & పెన్షన్ సేవలు (UDID కార్డు, సదరం, KYC)')
+    ];
+    return <section ref={ref} className="impact-section section" aria-label={t('YouTube channel and community milestones', 'యూట్యూబ్ ఛానెల్ మరియు సేవా మైలురాళ్ళు')}>
+        <div className="impact-stats">
+            {metrics.map((m, i) => {
+                const Icon = m.icon;
+                return <div key={i} className="impact-stat">
+                    <div className="impact-stat-head"><Icon size={16}/><span>0{i + 1}</span></div>
+                    <div className="impact-number"><MeterValue target={m.target} decimals={m.decimals} suffix={m.suffix} active={animate}/></div>
+                    <p>{m.label}</p>
+                </div>;
+            })}
+        </div>
+        <article className="channel-card">
+            <div className="channel-info">
+                <div className="channel-badges">
+                    <span className="yt-badge"><Youtube size={14}/>YOUTUBE · @ESeva2020</span>
+                    <span className="est-badge">{t('Est. Feb 2020 · Station Ghanpur', 'స్థాపన: ఫిబ్రవరి 2020 · స్టేషన్ ఘన్‌పూర్')}</span>
+                </div>
+                <h2>{t('Official Guidance on YouTube:', 'యూట్యూబ్‌లో అధికారిక మార్గదర్శనం:')}<br/><em>E Seva — మీ అందరి సేవలో</em></h2>
+                <p>{t('Founded by Ande Rajesh in Ghanpur (Station), Jangaon District, @ESeva2020 delivers clear Telugu walkthroughs on government schemes, live job alerts, and online application steps trusted by 301K+ subscribers.', 'జనగామ జిల్లా ఘన్‌పూర్ (స్టేషన్) నుండి అందే రాజేష్ నిర్వహిస్తున్న @ESeva2020 యూట్యూబ్ ఛానెల్ ద్వారా 3 లక్షల+ సబ్‌స్క్రైబర్లకు ప్రభుత్వ పథకాలు, జాబ్ అలర్ట్స్ మరియు ఆన్‌లైన్ దరఖాస్తు విధానాలను తెలుగులో స్పష్టంగా అందిస్తున్నాము.')}</p>
+                <ul className="channel-topics">
+                    {topics.map((topic, i) => <li key={i}><Check size={15}/><span>{topic[lang]}</span></li>)}
+                </ul>
+            </div>
+            <div className="channel-actions">
+                <a className="btn btn-gold yt-cta" href="https://www.youtube.com/@ESeva2020" target="_blank" rel="noopener noreferrer"><Youtube size={18}/>{t('Visit @ESeva2020 Channel', '@ESeva2020 ఛానెల్ చూడండి')}<ArrowUpRight size={17}/></a>
+                <a className="btn btn-secondary" href="https://t.me/eseva2020" target="_blank" rel="noopener noreferrer"><Send size={16}/>{t('Join Telegram Alerts', 'టెలిగ్రామ్ గ్రూప్‌లో చేరండి')}</a>
+                <div className="channel-socials">
+                    <a className="text-link" href="https://www.facebook.com/eseva2020/" target="_blank" rel="noopener noreferrer">Facebook <ArrowUpRight size={14}/></a>
+                    <a className="text-link" href="https://www.instagram.com/csc_e_seva/" target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={14}/></a>
+                </div>
+            </div>
+        </article>
+    </section>;
+}
 function AboutSection({ full = false }: {
     full?: boolean;
 }) { const { t } = useSite(); return <section className={`about section ${full ? 'about-page' : ''}`}><DesktopDisplay label={t('Mac-style desktop displaying the KING e-Seva Services website', 'కింగ్ ఈ-సేవ వెబ్‌సైట్ చూపిస్తున్న మ్యాక్ తరహా కంప్యూటర్')}/><div className="about-copy"><Eyebrow>{t(uiCopy.ui_074.en, uiCopy.ui_074.te)}</Eyebrow>{full ? <h1>{t(uiCopy.ui_014.en, uiCopy.ui_014.te)}<br /><em>{t(uiCopy.ui_075.en, uiCopy.ui_075.te)}</em></h1> : <h2>{t(uiCopy.ui_076.en, uiCopy.ui_076.te)}<br />{t(uiCopy.ui_077.en, uiCopy.ui_077.te)} <em>{t(uiCopy.ui_075.en, uiCopy.ui_075.te)}</em></h2>}<p>{t(uiCopy.ui_078.en, uiCopy.ui_078.te)}</p><div className="trust-points">{[[Headphones, t(uiCopy.ui_079.en, uiCopy.ui_079.te)], [FileText, t(uiCopy.ui_080.en, uiCopy.ui_080.te)], [Layers3, t(uiCopy.ui_081.en, uiCopy.ui_081.te)], [MessageCircle, t(uiCopy.ui_082.en, uiCopy.ui_082.te)]].map(([Icon, text], i) => { const I = Icon as typeof Headphones; return <span key={i}><I size={18}/>{text as string}</span>; })}</div>{!full && <a className="text-link" href="/about">{t(uiCopy.ui_083.en, uiCopy.ui_083.te)}<ArrowUpRight size={17}/></a>}</div></section>; }
@@ -290,7 +376,7 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     useEffect(() => {
         if (typeof window === 'undefined' || !matchMedia('(pointer:fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const onMove = (e: PointerEvent) => {
-            const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.category-card, .update-card, .contact-grid article, .detail-aside');
+            const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.category-card, .update-card, .contact-grid article, .detail-aside, .channel-card, .impact-stat');
             if (!card) return;
             const r = card.getBoundingClientRect();
             card.style.setProperty('--mx', `${e.clientX - r.left}px`);
@@ -311,7 +397,7 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     const service = services.find(s => normalized === `/services/${s.slug}`);
     let page: ReactNode;
     if (normalized === '/')
-        page = <><Intro /><Hero /><LiveTicker updates={updates}/><ServicesSection /><Process /><Updates updates={updates}/><AboutSection /><CTA /></>;
+        page = <><Intro /><Hero /><LiveTicker updates={updates}/><ServicesSection /><Process /><Updates updates={updates}/><AboutSection /><CommunityImpact /><CTA /></>;
     else if (normalized === '/services')
         page = <ServicesSection full/>;
     else if (service)
@@ -319,7 +405,7 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     else if (normalized === '/updates' || normalized === '/jobs')
         page = <Updates full jobs={normalized === '/jobs'} updates={updates}/>;
     else if (normalized === '/about')
-        page = <><AboutSection full/><Process /><CTA /></>;
+        page = <><AboutSection full/><CommunityImpact /><Process /><CTA /></>;
     else if (normalized === '/contact')
         page = <Contact />;
     else if (normalized === '/apply')
