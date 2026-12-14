@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
-import { ArrowUpRight, ArrowRight, ArrowDown, Check, ChevronDown, X, Menu, Landmark, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Globe2, MessageCircle, Phone, MapPin, ShieldCheck, Search, CheckCircle2, Sparkles, Layers3, Headphones, Send, Download, Mail, ExternalLink, WifiOff, Crown, ClipboardList, CircleHelp, Map, HeartHandshake, Wallet, Shield, Plane, Printer } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, ArrowDown, Check, ChevronDown, X, Menu, Pause, Play, Landmark, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Globe2, MessageCircle, Phone, MapPin, ShieldCheck, Search, CheckCircle2, Sparkles, Layers3, Headphones, Send, Download, Mail, ExternalLink, WifiOff, Crown, ClipboardList, CircleHelp, Map, HeartHandshake, Wallet, Shield, Plane, Printer } from 'lucide-react';
 import { categories, services, updateCategories, L } from './data';
 import type { Business, Lang, Service, Update } from './types';
 import defaultBusiness from '../public/business.json';
@@ -41,9 +41,42 @@ function Header({ lang, setLang }: {
     const { t, business } = useSite();
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
-    useEffect(() => { const fn = () => setScrolled(window.scrollY > 32); fn(); window.addEventListener('scroll', fn, { passive: true }); return () => window.removeEventListener('scroll', fn); }, []);
+    const [hidden, setHidden] = useState(false);
+    useEffect(() => {
+        let lastY = window.scrollY;
+        const supportsTimeline = typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline', 'scroll()');
+        const fn = () => {
+            const y = window.scrollY;
+            setScrolled(y > 32);
+            if (y > 220 && y > lastY + 8) setHidden(true);
+            else if (y < lastY - 4 || y <= 140) setHidden(false);
+            lastY = y;
+            if (!supportsTimeline) {
+                const max = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+                document.documentElement.style.setProperty('--scroll-progress', String(pct));
+            }
+        };
+        fn();
+        window.addEventListener('scroll', fn, { passive: true });
+        return () => window.removeEventListener('scroll', fn);
+    }, []);
     const links = [['/', t(uiCopy.ui_001.en, uiCopy.ui_001.te)], ['/services', t(uiCopy.ui_002.en, uiCopy.ui_002.te)], ['/updates', t(uiCopy.ui_003.en, uiCopy.ui_003.te)], ['/jobs', t(uiCopy.ui_004.en, uiCopy.ui_004.te)], ['/about', t(uiCopy.ui_005.en, uiCopy.ui_005.te)], ['/contact', t(uiCopy.ui_006.en, uiCopy.ui_006.te)]];
-    return <header className={`header ${scrolled ? 'scrolled' : ''}`}><a href="/" className="brand" aria-label={t(uiCopy.ui_007.en, uiCopy.ui_007.te)}><Logo /><Wordmark /></a><nav className={open ? 'nav open' : 'nav'} aria-label={t(uiCopy.ui_008.en, uiCopy.ui_008.te)}>{links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav><div className="header-actions"><button className="language" onClick={() => setLang(lang === 'en' ? 'te' : 'en')} aria-label={lang === 'en' ? 'Switch to Telugu' : 'ఆంగ్లంలోకి మార్చండి'}><span className={lang === 'en' ? 'chosen' : ''}>EN</span><span className="language-divider">/</span><span lang="te" className={lang === 'te' ? 'chosen' : ''}>తెలుగు</span></button><Btn href={business.customerPortalUrl ? business.customerPortalUrl + "&intent=register" : "/apply"} className="header-apply">{t("Register", "రిజిస్టర్")}<ArrowUpRight size={16}/></Btn><button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t(uiCopy.ui_010.en, uiCopy.ui_010.te)}>{open ? <X /> : <Menu />}</button></div></header>;
+    return <header className={`header ${scrolled ? 'scrolled' : ''} ${hidden && !open ? 'header-hidden' : ''}`}><a href="/" className="brand" aria-label={t(uiCopy.ui_007.en, uiCopy.ui_007.te)}><Logo /><Wordmark /></a><nav className={open ? 'nav open' : 'nav'} aria-label={t(uiCopy.ui_008.en, uiCopy.ui_008.te)}>{links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav><div className="header-actions"><button className="language" onClick={() => setLang(lang === 'en' ? 'te' : 'en')} aria-label={lang === 'en' ? 'Switch to Telugu' : 'ఆంగ్లంలోకి మార్చండి'}><span className={lang === 'en' ? 'chosen' : ''}>EN</span><span className="language-divider">/</span><span lang="te" className={lang === 'te' ? 'chosen' : ''}>తెలుగు</span></button><Btn href={getSafeCustomerUrl(business.customerPortalUrl, 'intent=register')} className="header-apply">{t("Register", "రిజిస్టర్")}<ArrowUpRight size={16}/></Btn><button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t(uiCopy.ui_010.en, uiCopy.ui_010.te)}>{open ? <X /> : <Menu />}</button></div><span className="scroll-progress-bar" aria-hidden="true"/></header>;
+}
+function LiveTicker({ updates }: { updates: Update[] }) {
+    const { t, lang } = useSite();
+    const [paused, setPaused] = useState(false);
+    const active = updates.filter(u => !u.lastDate || Date.parse(u.lastDate.length === 10 ? u.lastDate + 'T23:59:59+05:30' : u.lastDate) >= Date.now()).slice(0, 5);
+    const tickerItems = [
+        ...active.map(u => ({ href: '/updates', badge: lang === 'te' ? 'లైవ్' : 'LIVE', label: u.title[lang] })),
+        { href: '/services/pan-card', badge: '', label: t(uiCopy.ui_197.en, uiCopy.ui_197.te) },
+        { href: '/services/gst-registration', badge: '', label: t(uiCopy.ui_198.en, uiCopy.ui_198.te) },
+        { href: '/services/government-jobs', badge: '', label: t(uiCopy.ui_199.en, uiCopy.ui_199.te) },
+        { href: '/services/scholarships', badge: '', label: t(uiCopy.ui_200.en, uiCopy.ui_200.te) },
+        { href: '/services', badge: '', label: t(uiCopy.ui_201.en, uiCopy.ui_201.te) }
+    ];
+    return <div className={`marquee-ribbon ${paused ? 'is-paused' : ''}`} role="region" aria-label={t('Highlights and live opportunities', 'ముఖ్యాంశాలు మరియు తాజా అవకాశాలు')}><div className="marquee-viewport"><div className="marquee-track">{tickerItems.map((item, idx) => <a key={`a-${idx}`} className="marquee-item" href={item.href}>{item.badge && <span className="marquee-badge">{item.badge}</span>}<span>{item.label}</span><span className="marquee-dot" aria-hidden="true">✦</span></a>)}{tickerItems.map((item, idx) => <a key={`b-${idx}`} className="marquee-item" href={item.href} aria-hidden="true" tabIndex={-1}>{item.badge && <span className="marquee-badge">{item.badge}</span>}<span>{item.label}</span><span className="marquee-dot">✦</span></a>)}</div></div><button type="button" className="ribbon-toggle" onClick={() => setPaused(p => !p)}>{paused ? <Play size={13}/> : <Pause size={13}/>}<span>{paused ? t('Play', 'చలించు') : t('Pause', 'ఆపు')}</span></button></div>;
 }
 function Intro() { const [show, setShow] = useState(false); const { t } = useSite(); useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches)
     return; try {
@@ -227,6 +260,18 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     catch { } fetch('/business.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(setBusiness).catch(() => { });
     const online = () => setOffline(!navigator.onLine); online(); addEventListener('online', online); addEventListener('offline', online); return () => { removeEventListener('online', online); removeEventListener('offline', online); }; }, []);
     useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+    useEffect(() => {
+        if (typeof window === 'undefined' || !matchMedia('(pointer:fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const onMove = (e: PointerEvent) => {
+            const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.category-card, .update-card, .contact-grid article, .detail-aside');
+            if (!card) return;
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            card.style.setProperty('--my', `${e.clientY - r.top}px`);
+        };
+        document.addEventListener('pointermove', onMove, { passive: true });
+        return () => document.removeEventListener('pointermove', onMove);
+    }, []);
     const setLang = (l: Lang) => { setLanguage(l); try {
         localStorage.setItem('king-language', l);
     }
@@ -239,7 +284,7 @@ export function App({ path = '/', initialBusiness = defaultBusiness, initialUpda
     const service = services.find(s => normalized === `/services/${s.slug}`);
     let page: ReactNode;
     if (normalized === '/')
-        page = <><Intro /><Hero /><div className="service-ribbon"><span>{t(uiCopy.ui_197.en, uiCopy.ui_197.te)}</span><i /><span>{t(uiCopy.ui_198.en, uiCopy.ui_198.te)}</span><i /><span>{t(uiCopy.ui_199.en, uiCopy.ui_199.te)}</span><i /><span>{t(uiCopy.ui_200.en, uiCopy.ui_200.te)}</span><i /><span>{t(uiCopy.ui_201.en, uiCopy.ui_201.te)}</span></div><ServicesSection /><Process /><Updates updates={updates}/><AboutSection /><CTA /></>;
+        page = <><Intro /><Hero /><LiveTicker updates={updates}/><ServicesSection /><Process /><Updates updates={updates}/><AboutSection /><CTA /></>;
     else if (normalized === '/services')
         page = <ServicesSection full/>;
     else if (service)

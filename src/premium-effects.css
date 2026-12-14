@@ -1,0 +1,404 @@
+/* SuperAI-inspired high-craft visual effects adapted for KING e-Seva (Midnight Navy, Gold & Cyan) */
+
+@property --king-beam {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* 1. Subtle static film-grain texture on dark backgrounds */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 2. Floating Glass Header with Scroll Progress & Auto-Hide on downward scroll */
+.header {
+  will-change: transform;
+  transition: background 0.35s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+}
+.header.scrolled {
+  background: rgba(8, 23, 37, 0.88);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 12px 40px -12px rgba(2, 8, 16, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.header.header-hidden:not(:focus-within) {
+  transform: translateY(-108%);
+}
+
+.scroll-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--cyan) 0%, var(--gold) 52%, var(--gold-light) 100%);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes king-grow-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .scroll-progress-bar {
+      animation: king-grow-progress auto linear;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* 3. Hero Masked Architectural Gridlines & Ambient Glow */
+.hero-sticky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(216, 187, 125, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(67, 216, 213, 0.04) 1px, transparent 1px);
+  background-size: 68px 68px;
+  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 62% 46%, #000 10%, transparent 74%);
+  mask-image: radial-gradient(ellipse 74% 62% at 62% 46%, #000 10%, transparent 74%);
+  z-index: 0;
+}
+
+.hero-sticky::after {
+  content: "";
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  right: -80px;
+  top: 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(67, 216, 213, 0.13) 0%, rgba(216, 187, 125, 0.07) 45%, transparent 72%);
+  filter: blur(50px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes king-orb-drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-28px, 18px) scale(1.07); }
+  }
+  .hero-sticky::after {
+    animation: king-orb-drift 14s ease-in-out infinite;
+  }
+
+  /* Animated gold-to-cyan sheen on emphasized italic display headings */
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    @keyframes king-text-sheen {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+    .hero-copy h1 em,
+    .section-heading h2 em,
+    .center-heading h2 em {
+      background: linear-gradient(105deg, var(--gold) 0%, var(--gold-light) 38%, #ffffff 52%, var(--cyan) 76%, var(--gold) 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: king-text-sheen 7s ease-in-out infinite alternate;
+    }
+  }
+}
+
+/* 4. Natural Interactions & Diagonal Sheen-Sweep Buttons */
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition: color 0.25s, background 0.25s, border-color 0.25s, transform 0.22s ease-out, scale 0.15s ease-out, box-shadow 0.25s;
+}
+.btn:active {
+  scale: 0.97;
+}
+
+.btn-gold {
+  box-shadow: 0 8px 28px -8px rgba(216, 187, 125, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-gold:hover {
+  box-shadow: 0 12px 34px -6px rgba(216, 187, 125, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-gold::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.55) 50%, transparent 75%);
+    transform: translateX(-130%) skewX(-18deg);
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn-gold:hover::before {
+    transform: translateX(130%) skewX(-18deg);
+  }
+}
+
+.btn-secondary {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.btn-secondary:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(67, 216, 213, 0.16), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+}
+
+/* 5. Continuous Marquee Ticker with Edge Fade & WCAG Pause Control */
+.marquee-ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px max(4.5vw, 18px);
+  background: linear-gradient(180deg, rgba(16, 39, 61, 0.48), rgba(10, 24, 38, 0.85));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.marquee-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: max-content;
+}
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.7px;
+  color: #cfd8e3;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transition: color 0.2s, background-color 0.2s;
+}
+.marquee-item:hover {
+  color: var(--gold-light);
+  background: rgba(216, 187, 125, 0.1);
+}
+.marquee-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #081725;
+  background: linear-gradient(110deg, var(--cyan), var(--gold-light));
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.marquee-dot {
+  color: var(--cyan);
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.ribbon-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(8, 23, 37, 0.72);
+  color: var(--gold-light);
+  font-size: 11px;
+  gap: 6px;
+}
+.ribbon-toggle:hover {
+  border-color: var(--gold);
+  background: rgba(216, 187, 125, 0.14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes king-marquee-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .marquee-track {
+    animation: king-marquee-scroll 34s linear infinite;
+  }
+  .marquee-ribbon:hover .marquee-track,
+  .marquee-ribbon:focus-within .marquee-track,
+  .marquee-ribbon.is-paused .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .marquee-track > [aria-hidden="true"] {
+    display: none;
+  }
+  .ribbon-toggle {
+    display: none;
+  }
+}
+
+/* 6. Pointer-Tracking Radial Spotlight & Conic Hairline Glow on Cards */
+.category-card,
+.update-card,
+.contact-grid article,
+.detail-aside,
+.enquiry-form {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.category-card::before,
+.update-card::before,
+.contact-grid article::before,
+.detail-aside::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(67, 216, 213, 0.12),
+    rgba(216, 187, 125, 0.08) 42%,
+    transparent 74%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.category-card:hover::before,
+.update-card:hover::before,
+.contact-grid article:hover::before,
+.detail-aside:hover::before {
+  opacity: 1;
+}
+
+.category-card > *,
+.update-card > *,
+.contact-grid article > *,
+.detail-aside > * {
+  position: relative;
+  z-index: 1;
+}
+
+.update-card:hover,
+.contact-grid article:hover {
+  transform: translateY(-4px);
+  border-color: rgba(216, 187, 125, 0.52);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.55), 0 0 24px -10px rgba(67, 216, 213, 0.18);
+}
+
+/* 7. Bottom-Up Gradient Fill on Service Links inside Category Cards */
+.category-card li a {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+  transition: color 0.25s ease, padding-left 0.25s ease;
+}
+.category-card li a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(216, 187, 125, 0.16), rgba(67, 216, 213, 0.09));
+  transform-origin: bottom;
+  transform: scaleY(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+  border-radius: 6px;
+}
+.category-card li a:hover::before,
+.category-card li a:focus-visible::before {
+  transform: scaleY(1);
+}
+.category-card li a:hover {
+  padding-left: 14px;
+  color: var(--gold-light);
+}
+.category-card li a svg {
+  transition: transform 0.25s ease;
+}
+.category-card li a:hover svg {
+  transform: translate(3px, -1px);
+  color: var(--cyan);
+}
+
+/* 8. Animated Conic Border Beam on Featured Pill / Selected Filters */
+@supports (mask-composite: exclude) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes king-beam-spin {
+      to { --king-beam: 360deg; }
+    }
+    .update-card:hover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      padding: 1.5px;
+      border-radius: inherit;
+      background: conic-gradient(from var(--king-beam), transparent 62%, var(--cyan) 78%, var(--gold-light) 92%, transparent 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      animation: king-beam-spin 3.2s linear infinite;
+      z-index: 2;
+    }
+  }
+}
+
+/* 9. Footer Animated Underline Links */
+.footer-main > div:not(.footer-brand) > a,
+.footer-main > div:not(.footer-brand) > button {
+  position: relative;
+  width: fit-content;
+}
+.footer-main > div:not(.footer-brand) > a::after,
+.footer-main > div:not(.footer-brand) > button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold), var(--cyan));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s ease;
+}
+.footer-main > div:not(.footer-brand) > a:hover::after,
+.footer-main > div:not(.footer-brand) > button:hover::after {
+  transform: scaleX(1);
+}

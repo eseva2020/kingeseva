@@ -10,6 +10,7 @@ import './catalogue.css';
 import './readability.css';
 import './document-guide.css';
 import './king-chat.css';
+import './premium-effects.css';
 const root = document.getElementById('root')!;
 const initial = document.getElementById('initial-site-data')?.textContent;
 const props = initial ? JSON.parse(initial) : {};
