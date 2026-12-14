@@ -273,7 +273,7 @@ function CommunityImpact() {
                 <a className="btn btn-gold yt-cta" href="https://www.youtube.com/@ESeva2020" target="_blank" rel="noopener noreferrer"><Youtube size={18}/>{t('Visit @ESeva2020 Channel', '@ESeva2020 ఛానెల్ చూడండి')}<ArrowUpRight size={17}/></a>
                 <a className="btn btn-secondary" href="https://t.me/eseva2020" target="_blank" rel="noopener noreferrer"><Send size={16}/>{t('Join Telegram Alerts', 'టెలిగ్రామ్ గ్రూప్‌లో చేరండి')}</a>
                 <div className="channel-socials">
-                    <a className="text-link" href="https://www.facebook.com/eseva2020/" target="_blank" rel="noopener noreferrer">Facebook <ArrowUpRight size={14}/></a>
+                    <a className="text-link" href="https://www.facebook.com/kingeseva/" target="_blank" rel="noopener noreferrer">Facebook <ArrowUpRight size={14}/></a>
                     <a className="text-link" href="https://www.instagram.com/csc_e_seva/" target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={14}/></a>
                 </div>
             </div>
