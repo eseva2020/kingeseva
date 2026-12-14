@@ -269,7 +269,7 @@ body::after {
     animation: king-marquee-right 38s linear infinite;
   }
   .marquee-track.marquee-left {
-    animation: king-marquee-left 34s linear infinite;
+    animation: king-marquee-left 220s linear infinite;
   }
   .marquee-ribbon:hover .marquee-track,
   .marquee-ribbon:focus-within .marquee-track,

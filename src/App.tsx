@@ -79,9 +79,9 @@ function LiveTicker({ updates }: { updates: Update[] }) {
             { href: '/updates', badge: lang === 'te' ? 'లైవ్' : 'LIVE', label: t('Latest Government Jobs, Exams & Scholarships', 'తాజా ప్రభుత్వ ఉద్యోగాలు, పరీక్షలు & స్కాలర్‌షిప్స్') },
             { href: '/jobs', badge: lang === 'te' ? 'ఉద్యోగాలు' : 'JOBS', label: t('Daily Verified Notifications & Application Assistance', 'రోజువారీ ధృవీకరించిన నోటిఫికేషన్లు & దరఖాస్తు సహాయం') }
         ];
-    const serviceItems = categories.map((c, i) => ({
-        href: `/services#category-${i}`,
-        label: c.name[lang]
+    const serviceItems = services.map(s => ({
+        href: `/services/${s.slug}`,
+        label: s.name[lang]
     }));
     const renderRow = (items: { href: string; badge?: string; label: string }[], dir: 'right' | 'left') => (
         <div className="marquee-viewport">
