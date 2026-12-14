@@ -297,8 +297,14 @@ function VideoShowcase() {
     const stickyRef = useRef<HTMLDivElement>(null);
     const viewport = useRef<HTMLDivElement>(null);
     const track = useRef<HTMLDivElement>(null);
+    const tabChanged = useRef(false);
     const [canPin, setCanPin] = useState(false);
     const list = esevaVideos.filter(v => tab === 'all' || v.kind === tab);
+    const chooseTab = (next: 'all' | 'top' | 'latest') => {
+        if (next === tab) return;
+        tabChanged.current = true;
+        setTab(next);
+    };
     useEffect(() => {
         const s = stage.current, st = stickyRef.current, v = viewport.current, tr = track.current;
         if (!s || !st || !v || !tr) return;
@@ -316,7 +322,7 @@ function VideoShowcase() {
                 s.style.minHeight = `${st.offsetHeight + runway}px`;
                 maxScroll = runway;
             } else {
-                s.style.minHeight = '0px';
+                s.style.minHeight = '';
                 s.style.setProperty('--v-progress', '0');
             }
         };
@@ -333,6 +339,13 @@ function VideoShowcase() {
         window.addEventListener('resize', onResize);
         reduced.addEventListener('change', onResize);
         measure();
+        if (tabChanged.current) {
+            tabChanged.current = false;
+            v.scrollTo({ left: 0 });
+            const targetTop = Math.max(0, s.getBoundingClientRect().top + window.scrollY - 78);
+            window.scrollTo({ top: targetTop, behavior: 'instant' as ScrollBehavior });
+            s.style.setProperty('--v-progress', '0');
+        }
         update();
         return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); reduced.removeEventListener('change', onResize); };
     }, [tab]);
@@ -353,9 +366,9 @@ function VideoShowcase() {
                 </div>
                 <div className="video-controls">
                     <div className="filters" style={{ marginBottom: 0 }}>
-                        <button aria-pressed={tab === 'all'} onClick={() => setTab('all')}>{t('All Videos (8)', 'అన్నీ (8)')}</button>
-                        <button aria-pressed={tab === 'top'} onClick={() => setTab('top')}>{t('Top Popular', 'టాప్ పాపులర్')}</button>
-                        <button aria-pressed={tab === 'latest'} onClick={() => setTab('latest')}>{t('Latest', 'తాజావి')}</button>
+                        <button aria-pressed={tab === 'all'} onClick={() => chooseTab('all')}>{t('All Videos (8)', 'అన్నీ (8)')}</button>
+                        <button aria-pressed={tab === 'top'} onClick={() => chooseTab('top')}>{t('Top Popular', 'టాప్ పాపులర్')}</button>
+                        <button aria-pressed={tab === 'latest'} onClick={() => chooseTab('latest')}>{t('Latest', 'తాజావి')}</button>
                     </div>
                     <div className="video-arrows">
                         <button type="button" onClick={() => nudge(-1)} aria-label={t('Scroll previous videos', 'వెనుక వీడియోలు చూడండి')}>←</button>
