@@ -137,13 +137,32 @@ function parseDateIso(endDateField, fullBlock) {
   if (endMatch) return toIso(endMatch[1], endMatch[2], endMatch[3]);
 
   const plainFull = normalizeStyledUnicode(fullBlock || '');
-  const deadMatch = plainFull.match(/(?:Last\s*Date|End\s*Date|Deadline|Closes?|Extended(?:\s+to)?)\D{0,25}(\d{2})[-/](\d{2})[-/](20\d{2})/i);
+  // Match English label before date OR Telugu deadline phrase immediately after date
+  const deadMatch = plainFull.match(/(?:Last\s*Date|End\s*Date|Deadline|Closes?|Extended(?:\s+to)?|చివరి\s*తేదీ|ఆఖరి\s*తేదీ)\D{0,25}(\d{2})[-/](\d{2})[-/](20\d{2})/i)
+    || plainFull.match(/(\d{2})[-/](\d{2})[-/](20\d{2})\D{0,25}(?:చివరి\s*తేదీ|ఆఖరి\s*తేదీ|ఆఖరు|LAST\s*DAY|CLOSES)/i);
   if (deadMatch) return toIso(deadMatch[1], deadMatch[2], deadMatch[3]);
 
-  const allDates = [...plainFull.matchAll(/\b(\d{2})[-/](\d{2})[-/](20\d{2})\b/g)];
-  if (!allDates.length) return null;
-  const last = allDates[allDates.length - 1];
-  return toIso(last[1], last[2], last[3]);
+  // Fallback: collect dates NOT tagged as Exam / CBT / Interview / Start / Notification dates
+  const candidateDates = [];
+  const dateRe = /\b(\d{2})[-/](\d{2})[-/](20\d{2})\b/g;
+  let m;
+  while ((m = dateRe.exec(plainFull)) !== null) {
+    const prefix = plainFull.slice(Math.max(0, m.index - 32), m.index);
+    if (/(?:Exam|CBT|Interview|Test|Start\s*Date|Notification|Published|Hall\s*Ticket|పరీక్ష|ఇంటర్వ్యూ|ప్రారంభ)/i.test(prefix)) continue;
+    candidateDates.push(m);
+  }
+  const pool = candidateDates.length ? candidateDates : [...plainFull.matchAll(/\b(\d{2})[-/](\d{2})[-/](20\d{2})\b/g)];
+  if (!pool.length) return null;
+  const pick = pool[0];
+  return toIso(pick[1], pick[2], pick[3]);
+}
+
+function trimCleanly(text, maxLen) {
+  if (!text || text.length <= maxLen) return text;
+  const sub = text.slice(0, maxLen);
+  const lastPeriod = sub.lastIndexOf('.');
+  if (lastPeriod > maxLen * 0.55) return sub.slice(0, lastPeriod + 1).trim();
+  return sub.replace(/\s+\S*$/, '').trim();
 }
 
 function extractField(block, labels) {
@@ -225,7 +244,9 @@ function extractUpdatesFromGmail() {
 
         let cleanSummary = summaryParts.join(' ').trim();
         if (!cleanSummary) {
-          cleanSummary = stripNoise(lines.slice(1, 5).join(' ')).slice(0, 280);
+          cleanSummary = trimCleanly(stripNoise(lines.slice(1, 5).join(' ')), 360);
+        } else {
+          cleanSummary = trimCleanly(cleanSummary, 380);
         }
         if (cleanSummary.length < 25) return;
 
