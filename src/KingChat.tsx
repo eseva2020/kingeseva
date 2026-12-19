@@ -27,6 +27,64 @@ const makeMessage = (sender: Message['sender'], text: string, extra: Partial<Mes
   ...extra
 });
 
+const GENERIC_UPDATE_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'are', 'was', 'has', 'have',
+  '2025', '2026', '2027', '2028',
+  'job', 'jobs', 'post', 'posts', 'vacancy', 'vacancies', 'open', 'opens', 'opening',
+  'recruitment', 'notification', 'notifications', 'update', 'updates', 'latest',
+  'new', 'last', 'date', 'today', 'tomorrow', 'extended', 'apply', 'online',
+  'admission', 'admissions', 'exam', 'exams', 'state', 'district', 'hyderabad',
+  'telangana', 'class', 'session', 'test', 'tests', 'contract', 'teacher', 'teachers',
+  'other', 'more', 'all', 'list', 'details', 'info', 'about', 'want', 'need',
+  'inka', 'vere', 'em', 'emi', 'unnayi', 'unnaya', 'unnai', 'anni', 'chupinchandi'
+]);
+
+function isValidPersonName(text: string): boolean {
+  const cleaned = text.trim();
+  if (cleaned.length < 2 || cleaned.length > 50) return false;
+  if (/[\d<>?\/\\@#$%^&*()_+=\[\]{}|;:"\r\n]/.test(cleaned)) return false;
+  if (!/[\p{L}]/u.test(cleaned)) return false;
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length > 4) return false;
+  const lower = cleaned.toLowerCase();
+  if (/\b(jobs?|vacanc\w*|unnay\w*|unnai|inka|vere|enti|ela|ekkada|eppudu|kavali|chepp\w*|other|more|what|which|how|when|where|who|why|all|list|apply|help|pan|aadhaar|aadhar|passport|ration|dharani|scholarship|exam|tet|service|services)\b/i.test(lower)) {
+    return false;
+  }
+  if (/ఏమి|ఎలా|ఎక్కడ|ఎప్పుడు|ఉన్నాయా|ఉన్నాయి|ఇంకా|వేరే|చెప్పండి|ఉద్యోగ|జాబ్|సేవ/.test(cleaned)) {
+    return false;
+  }
+  return true;
+}
+
+function looksLikeQuestionOrCommand(text: string): boolean {
+  const q = text.trim().toLowerCase();
+  if (!q) return false;
+  if (q.includes('?')) return true;
+  if (/\b(jobs?|vacanc\w*|notifications?|updates?|latest|recruitment|scholarship\w*|epass|exams?|tet|aissee|admission\w*|pan|aadhaar|aadhar|passport|voter|ration|driving|licen[cs]e|dharani|pahani|gst|itr|udyam|pm\s*kisan|kalyana|shaadi|ayushman|pf|epf|timing\w*|hours|contact|phone|address|location|services?)\b/i.test(q)) {
+    return true;
+  }
+  if (/\b(inka|vere|em|emi|enti|ela|ekkada|eppudu|evaru|enduku|unnay\w*|unnai|anni|chupinch\w*|chepp\w*|other|more|all|list|what|which|how|when|where|who|why|hi|hello|hey|namaste|namaskaram)\b/i.test(q)) {
+    return true;
+  }
+  if (/ఏమి|ఎలా|ఎక్కడ|ఎప్పుడు|ఉన్నాయా|ఉన్నాయి|ఇంకా|వేరే|చెప్పండి|నమస్తే|నమస్కారం|హాయ్|హలో|ఉద్యోగ|జాబ్|స్కాలర్‌షిప్|పరీక్ష|పాన్|ఆధార్|పాస్‌పోర్ట్|రేషన్|ధరణి/.test(text)) {
+    return true;
+  }
+  return false;
+}
+
+function matchesQualificationText(text: string): boolean {
+  return /\b(10th|ssc|tenth|matric|7th|inter|intermediate|10\+2|12th|iti|diploma|polytechnic|degree|graduat\w*|b\.?\s*sc|b\.?\s*com|b\.?\s*a\b|b\.?\s*tech|b\.?\s*e\b|engineering|pg|post\s*grad|m\.?\s*sc|m\.?\s*a\b|m\.?\s*com|m\.?\s*tech|master|ph\.?\s*d|b\.?\s*ed|d\.?\s*el\.?\s*ed|d\.?\s*ed|tet|mba|mca|bba|bca)\b/i.test(text);
+}
+
+function formatUpdatesList(list: Update[], te: boolean, max = 6): string {
+  return list.slice(0, max).map((u, idx) => {
+    const dStr = u.lastDate
+      ? new Date(u.lastDate).toLocaleDateString(te ? 'te-IN' : 'en-IN')
+      : (te ? 'ప్రస్తుతం అందుబాటులో ఉంది' : 'Open');
+    return `${idx + 1}. **${te ? u.title.te : u.title.en}**\n   📅 ${te ? 'చివరి తేదీ' : 'Last Date'}: ${dStr}`;
+  }).join('\n\n');
+}
+
 function filterUpdatesByQualification(qualText: string, updates: Update[]): Update[] {
   const q = qualText.toLowerCase().trim();
   const active = updates.filter(u => {
@@ -91,13 +149,22 @@ function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = [
   });
 
   if (activeUpdates.length > 0) {
-    const specific = activeUpdates.find(u => {
-      const tokens = `${u.title.en} ${u.slug}`
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter(w => w.length >= 3 && !['the', 'and', 'for', '2026', '2027', 'posts', 'open', 'recruitment', 'admissions', 'exam', 'state', 'district', 'hyderabad', 'telangana', 'class', 'session', 'test', 'tests'].includes(w));
-      return tokens.some(tok => new RegExp(`\\b${tok}\\b`, 'i').test(q));
-    });
+    const wantsAllJobs = /\b(all\s*jobs?|other\s*jobs?|more\s*jobs?|inka\s*vere|vere\s*jobs?|anni\s*jobs?|list\s*of\s*jobs?|job\s*list|show\s*all)\b|ఇంకా\s*వేరే|వేరే\s*ఉద్యోగ|అన్ని\s*ఉద్యోగ/i.test(q);
+    const wantsJobs = /\b(jobs?|vacanc\w*|unnaya|unnai|unnayi|notifications?|updates?|latest|recruitment|openings?)\b|జాబ్|ఉద్యోగ|నోటిఫికేషన్/i.test(q);
+    const wantsScholarships = /scholarship|epass|స్కాలర్‌షిప్/i.test(q);
+    const wantsExams = /\b(exam|exams|tet|hall\s*ticket|admission|admissions|sainik|aissee)\b|పరీక్ష|ప్రవేశ/i.test(q);
+
+    // Match a specific notification only by distinctive non-generic tokens
+    const specific = !wantsAllJobs
+      ? activeUpdates.find(u => {
+          const tokens = `${u.title.en} ${u.slug}`
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(w => w.length >= 3 && !GENERIC_UPDATE_STOP_WORDS.has(w));
+          const hitCount = tokens.filter(tok => new RegExp(`\\b${tok}\\b`, 'i').test(q)).length;
+          return hitCount >= 1 && !/^(jobs?\s+em\s+unnayi|jobs?\s+unnaya|latest\s+jobs?|open\s+jobs?)$/i.test(q);
+        })
+      : undefined;
 
     if (specific) {
       const title = te ? specific.title.te : specific.title.en;
@@ -117,16 +184,25 @@ function generateSmartAnswer(question: string, lang: Lang, updates: Update[] = [
       };
     }
 
-    const wantsJobs = /\b(jobs?|vacanc\w*|unnaya|unnai|notifications?|updates?|latest|recruitment)\b|జాబ్|ఉద్యోగ|నోటిఫికేషన్/i.test(q);
-    const wantsScholarships = /scholarship|epass|స్కాలర్‌షిప్/i.test(q);
-    const wantsExams = /\b(exam|exams|tet|hall\s*ticket|admission|admissions|sainik|aissee)\b|పరీక్ష|ప్రవేశ/i.test(q);
-
-    // If user asks about jobs without specifying a scholarship/exam, ask for qualification first!
-    if (wantsJobs && !wantsScholarships && !wantsExams) {
+    // If user explicitly asks for other/more/all jobs, show the full list immediately!
+    if (wantsAllJobs) {
+      const listText = formatUpdatesList(activeUpdates, te, 8);
+      const jobSvc = localServicesList.find(s => s.slug === 'government-jobs') || null;
       return {
         answer: te
-          ? 'మీ విద్యార్హత (Qualification) ఏమిటో చెప్పగలరా? (ఉదా: **10th, Inter, ITI, Diploma, Degree, B.Tech, PG, B.Ed**)\n\nమీ అర్హతకు సరిపోయే ప్రభుత్వ ఉద్యోగాలను మాత్రమే చూపించి, దరఖాస్తు కోసం సహాయం చేస్తాను!'
-          : 'What is your highest qualification? (e.g. **10th, Inter, ITI, Diploma, Degree, B.Tech, PG, B.Ed**)\n\nI will show only the jobs that match your qualification and help you apply!',
+          ? `🔥 **ప్రస్తుతం అందుబాటులో ఉన్న అన్ని తాజా నోటిఫికేషన్లు (${activeUpdates.length}):**\n\n${listText}\n\n👉 ఏదైనా ఒక నోటిఫికేషన్ గురించి పూర్తి వివరాలు కావాలంటే దాని పేరు చెప్పండి (లేదా మీ విద్యార్హత — ఉదా: **10th, Inter, Degree, B.Tech** చెప్తే మీకు సరిపోయేవి మాత్రమే చూపిస్తాను).`
+          : `🔥 **All Currently Open Notifications (${activeUpdates.length}):**\n\n${listText}\n\n👉 Ask for any notification by name for full eligibility & documents, or share your qualification (e.g. **10th, Inter, Degree, B.Tech**) to filter matching jobs.`,
+        matchedService: jobSvc
+      };
+    }
+
+    // If user asks about jobs without specifying a scholarship/exam, show count & ask for qualification!
+    if (wantsJobs && !wantsScholarships && !wantsExams) {
+      const preview = formatUpdatesList(activeUpdates, te, 3);
+      return {
+        answer: te
+          ? `ప్రస్తుతం **${activeUpdates.length}** లైవ్ నోటిఫికేషన్లు అందుబాటులో ఉన్నాయి. కొన్ని ముఖ్యమైనవి:\n\n${preview}\n\n🎓 మీ విద్యార్హత ఏమిటి? (ఉదా: **10th, Inter, ITI, Diploma, Degree, B.Tech, PG, B.Ed**)\nచెప్తే మీకు సరిపోయే ఉద్యోగాలను మాత్రమే చూపిస్తాను — లేదా **"all jobs"** అని అడిగితే అన్నీ చూపిస్తాను!`
+          : `There are **${activeUpdates.length}** open live notifications right now. Here are the top ones:\n\n${preview}\n\n🎓 What is your highest qualification? (e.g. **10th, Inter, ITI, Diploma, Degree, B.Tech, PG, B.Ed**)\nI'll filter matching jobs for you — or type **"all jobs"** to see the complete list!`,
         matchedService: null,
         askQualification: true
       };
@@ -593,39 +669,41 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
         cancelRequest();
         return;
       }
-      const matched = filterUpdatesByQualification(question, liveUpdates);
-      const jobSvc = services.find(s => s.slug === 'government-jobs') || services[0];
-      const teMode = language === 'te';
-      let replyText = '';
-      if (matched.length > 0) {
-        const top = matched.slice(0, 5);
-        const listText = top
-          .map((u, idx) => {
-            const dStr = u.lastDate ? new Date(u.lastDate).toLocaleDateString(teMode ? 'te-IN' : 'en-IN') : (teMode ? 'ప్రస్తుతం అందుబాటులో ఉంది' : 'Open');
-            return `${idx + 1}. **${teMode ? u.title.te : u.title.en}**\n   📅 ${teMode ? 'చివరి తేదీ' : 'Last Date'}: ${dStr}`;
-          })
-          .join('\n\n');
-        replyText = teMode
-          ? `✅ **${question}** అర్హతకు సరిపోయే ప్రస్తుత ఉద్యోగాలు (${matched.length}):\n\n${listText}\n\n📲 వీటిలో మీకు ఆసక్తి ఉన్న పోస్టులకు దరఖాస్తు సహాయం కోసం మీ **పేరు (Name)** చెప్పండి:`
-          : `✅ Matching active jobs for **${question}** (${matched.length}):\n\n${listText}\n\n📲 To get application help and full details for these jobs, please share your **Name**:`;
-        setContext([`Qualification: ${question}`, `Matched: ${top.map(u => u.title.en).join(', ')}`]);
+      // If the user asks a normal question or asks for all/other jobs instead of giving a qualification, answer naturally!
+      if (!matchesQualificationText(question) && looksLikeQuestionOrCommand(question)) {
+        setStep('idle');
+      } else if (matchesQualificationText(question)) {
+        const matched = filterUpdatesByQualification(question, liveUpdates);
+        const jobSvc = services.find(s => s.slug === 'government-jobs') || services[0];
+        const teMode = language === 'te';
+        let replyText = '';
+        if (matched.length > 0) {
+          const listText = formatUpdatesList(matched, teMode, 6);
+          replyText = teMode
+            ? `✅ **${question}** అర్హతకు సరిపోయే ప్రస్తుత ఉద్యోగాలు (${matched.length}):\n\n${listText}\n\n👉 ఏదైనా పోస్ట్ పేరు చెప్తే పూర్తి వివరాలు (అర్హత, పత్రాలు, చివరి తేదీ) చెప్తాను. దరఖాస్తు చేయాలనుకుంటే క్రింద **"Apply / Request Service"** లేదా **"Request in chat"** నొక్కండి.`
+            : `✅ Matching active jobs for **${question}** (${matched.length}):\n\n${listText}\n\n👉 Ask by post name for full eligibility & documents, or click **"Apply / Request Service"** / **"Request in chat"** below to apply.`;
+          setContext([`Qualification: ${question}`, `Matched: ${matched.slice(0, 6).map(u => u.title.en).join(', ')}`]);
+        } else {
+          replyText = teMode
+            ? `ప్రస్తుతం **${question}** అర్హతకు సరిపోయే ప్రత్యేక నోటిఫికేషన్లు లేవు. అన్ని ఓపెన్ నోటిఫికేషన్ల కోసం **"all jobs"** అని అడగండి, లేదా కొత్తవి రాగానే అలర్ట్ కావాలంటే **"Request in chat"** నొక్కండి.`
+            : `No specific active openings matched **${question}** right now. Type **"all jobs"** to browse everything open, or click **"Request in chat"** to get alerted when matching jobs arrive.`;
+          setContext([`Qualification: ${question}`]);
+        }
+        latestService.current = jobSvc;
+        latestContext.current = [`Qualification: ${question}`];
+        setMessages(m => [
+          ...m,
+          makeMessage('user', question),
+          makeMessage('ai', replyText, { service: jobSvc, context: [`Qualification: ${question}`] })
+        ]);
+        // Stay in idle so user can ask follow-up questions freely without being treated as a name!
+        setStep('idle');
+        setInput('');
+        forceBottom.current = true;
+        return;
       } else {
-        replyText = teMode
-          ? `ప్రస్తుతం **${question}** అర్హతకు ప్రత్యేక నోటిఫికేషన్లు లేవు. కొత్తవి రాగానే ముందుగా మీకు సమాచారం అందించడానికి మీ **పేరు (Name)** చెప్పండి:`
-          : `No specific active openings matched **${question}** right now. Share your **Name** so our team can alert you as soon as matching jobs arrive:`;
-        setContext([`Qualification: ${question}`]);
+        setStep('idle');
       }
-      setSelected(jobSvc);
-      key.current = crypto.randomUUID();
-      setMessages(m => [
-        ...m,
-        makeMessage('user', question, { private: true }),
-        makeMessage('ai', replyText, { private: true })
-      ]);
-      setStep('name');
-      setInput('');
-      forceBottom.current = true;
-      return;
     }
 
     if (step === 'name' || step === 'mobile') {
@@ -633,24 +711,32 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
         cancelRequest();
         return;
       }
-      if (step === 'name') {
-        if (question.length < 2 || question.length > 80 || /[\d<>\r\n]/.test(question) || !/[\p{L}]/u.test(question)) {
-          setError(t('Please enter your name only, or Cancel.', 'మీ పేరు మాత్రమే చెప్పండి, లేదా Cancel చేయండి.'));
+      // Escape hatch: if the user asks a new question instead of providing name/mobile, answer it instead of echoing it as their name!
+      if (step === 'name' && looksLikeQuestionOrCommand(question)) {
+        setStep('idle');
+      } else if (step === 'mobile' && !/\d{6,}/.test(question) && looksLikeQuestionOrCommand(question)) {
+        setStep('idle');
+      } else if (step === 'name') {
+        if (!isValidPersonName(question)) {
+          setError(t('Please enter your actual name (2–4 words, letters only), or click Cancel request to keep chatting.', 'దయచేసి మీ అసలు పేరు మాత్రమే ఇవ్వండి, లేదా chat కొనసాగించడానికి Cancel request నొక్కండి.'));
           return;
         }
         setName(question);
         setMessages(m => [
           ...m,
           makeMessage('user', question, { private: true }),
-          makeMessage('ai', t(`Thank you, ${question}! Please share your 10-digit mobile number so we can send you the application details:`, `ధన్యవాదాలు ${question} గారు! దరఖాస్తు వివరాలు & అప్‌డేట్స్ పంపడానికి మీ 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి:`), {
+          makeMessage('ai', t(`Thank you, ${question}! Please share your 10-digit mobile number so our KING team can reach you:`, `ధన్యవాదాలు ${question} గారు! మా KING బృందం మిమ్మల్ని సంప్రదించడానికి మీ 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి:`), {
             private: true
           })
         ]);
         setStep('mobile');
+        setInput('');
+        forceBottom.current = true;
+        return;
       } else {
         const digits = question.replace(/[\s()-]/g, '').replace(/^\+91/, '');
         if (!/^[6-9][0-9]{9}$/.test(digits)) {
-          setError(t('Please enter a valid 10-digit Indian mobile number.', 'సరైన 10-digit Indian mobile number చెప్పండి.'));
+          setError(t('Please enter a valid 10-digit Indian mobile number, or click Cancel request.', 'సరైన 10-digit Indian mobile number ఇవ్వండి, లేదా Cancel request నొక్కండి.'));
           return;
         }
         setMobile(digits);
@@ -662,10 +748,10 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
           })
         ]);
         setStep('confirm');
+        setInput('');
+        forceBottom.current = true;
+        return;
       }
-      setInput('');
-      forceBottom.current = true;
-      return;
     }
 
     if (step === 'confirm') {
@@ -695,34 +781,37 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
     setBusy(true);
     forceBottom.current = true;
 
-    // Check remote backend or fall back to intelligent built-in engine
+    // Check remote backend only if configured; otherwise answer instantly with built-in smart engine
     try {
+      const chatApiUrl = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_CHAT_API_URL;
       const abort = new AbortController();
       controller.current = abort;
-      const history = messages.filter(m => !m.private).slice(-10).map(({ sender, text }) => ({ sender, text }));
 
-      const response = await fetch('/api/customer/website-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: abort.signal,
-        body: JSON.stringify({
-          prompt: question,
-          chatHistory: history,
-          language: detected,
-          language_mode: 'auto',
-          language_preference: preference.current,
-          consent: consentVersion
-        })
-      }).catch(() => null);
+      if (chatApiUrl) {
+        const history = messages.filter(m => !m.private).slice(-10).map(({ sender, text }) => ({ sender, text }));
+        const response = await fetch(chatApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: abort.signal,
+          body: JSON.stringify({
+            prompt: question,
+            chatHistory: history,
+            language: detected,
+            language_mode: 'auto',
+            language_preference: preference.current,
+            consent: consentVersion
+          })
+        }).catch(() => null);
 
-      if (response && response.ok) {
-        const data = await response.json().catch(() => null);
-        if (data && data.success && typeof data.answer === 'string') {
-          if (controller.current === abort) {
-            setMessages(m => [...m, makeMessage('ai', data.answer)]);
-            if (!preference.current && /[\u0C00-\u0C7F]/.test(data.answer)) setLanguage('te');
+        if (response && response.ok) {
+          const data = await response.json().catch(() => null);
+          if (data && data.success && typeof data.answer === 'string') {
+            if (controller.current === abort) {
+              setMessages(m => [...m, makeMessage('ai', data.answer)]);
+              if (!preference.current && /[\u0C00-\u0C7F]/.test(data.answer)) setLanguage('te');
+            }
+            return;
           }
-          return;
         }
       }
 
@@ -957,7 +1046,15 @@ export function KingChat({ lang, portalUrl }: { lang: Lang; portalUrl?: string }
             onChange={e => setInput(e.target.value)}
             maxLength={step === 'name' ? 80 : step === 'mobile' ? 20 : 2000}
             rows={1}
-            placeholder={step === 'name' ? t('Your name…', 'మీ పేరు…') : step === 'mobile' ? t('Mobile number…', 'Mobile number…') : 'Message KING AI…'}
+            placeholder={
+              step === 'qualification'
+                ? t('Qualification (e.g. 10th, Degree, B.Tech)…', 'విద్యార్హత (ఉదా: 10th, Degree, B.Tech)…')
+                : step === 'name'
+                  ? t('Your name…', 'మీ పేరు…')
+                  : step === 'mobile'
+                    ? t('10-digit mobile number…', '10 అంకెల మొబైల్ నంబర్…')
+                    : t('Ask about jobs, services, documents…', 'ఉద్యోగాలు, సేవలు, పత్రాల గురించి అడగండి…')
+            }
             inputMode={step === 'mobile' ? 'tel' : 'text'}
             autoComplete="off"
             disabled={!accepted || busy || accountBusy || step === 'confirm'}
