@@ -271,10 +271,14 @@ body::after {
   .marquee-track.marquee-left {
     animation: king-marquee-left 220s linear infinite;
   }
-  .marquee-ribbon:hover .marquee-track,
-  .marquee-ribbon:focus-within .marquee-track,
-  .marquee-ribbon.is-paused .marquee-track {
+  .marquee-ribbon.is-paused .marquee-track,
+  .marquee-ribbon:has(a:focus-visible) .marquee-track {
     animation-play-state: paused;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .marquee-ribbon:hover .marquee-track {
+      animation-play-state: paused;
+    }
   }
 }
 

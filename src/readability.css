@@ -21,6 +21,26 @@ p,.hero-lead,.section-heading>p,.category-card p,.steps p,.updates-empty p,.abou
  .hero-buttons .btn,.cta .hero-buttons .btn,html[lang=te] .hero-buttons .btn{font-size:14px;padding:13px 16px}.hero-buttons{gap:10px}.hero-copy .eyebrow,html[lang=te] .hero-copy .eyebrow,.eyebrow{font-size:11px;letter-spacing:1px}html[lang=te] .eyebrow{letter-spacing:0}
  .header{gap:10px}.header-actions{gap:10px}.language{font-size:12px}.wordmark>span{font-size:10px}.nav>a{font-size:16px}
  .hero-story .floating-card{width:44%;min-width:0;max-width:165px;padding:9px;gap:6px}.hero-story .floating-card>span:nth-child(2),html[lang=te] .hero-story .floating-card>span:nth-child(2){font-size:12px;line-height:1.6}.hero-story .floating-card small{display:none}.floating-card .float-icon{width:22px}.orbital-caption{font-size:9px;letter-spacing:1px}.visual-signature{font-size:9px;letter-spacing:.5px}.hero-assurances span{font-size:12px}.hero-bottom>a{font-size:11px}
+ /* Mobile hero polish: keep lion emblem clear, stop floating cards & AI button from overlapping buttons */
+ body{overflow-x:clip}
+ .hero-story .hero-grid{padding:0 18px 82px}
+ .hero-story .hero-visual{height:auto;max-width:420px;margin:4px auto 14px;padding-bottom:6px}
+ .hero-story .visual-rig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding-top:200px}
+ .hero-story .ambient,.hero-story .network,.hero-story .device,.hero-story .orbital-caption,.hero-story .visual-signature{pointer-events:none}
+ .hero-story .device{display:none}
+ .hero-story .hero-emblem{width:176px;left:50%;top:12px;transform:translateX(-50%)!important;z-index:5}
+ .hero-story .orbital-caption{top:0;left:50%;transform:translateX(-50%) rotate(0deg);white-space:nowrap}
+ .hero-story .visual-signature{position:static;grid-column:1/-1;justify-content:center;margin-top:6px;white-space:nowrap}
+ .hero-story .floating-card{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;min-width:0!important;flex-direction:column;text-align:center;padding:10px 6px;gap:5px;border-radius:10px;z-index:6}
+ .hero-story .floating-card .float-icon{width:24px;height:24px}
+ .hero-story .floating-card>i{top:6px;right:6px}
+ .hero-story .floating-card>span:nth-child(2){font-size:11px;line-height:1.35}
+ .hero-story .float-3,.hero-story .float-4,.hero-story .float-5{display:none}
+ .hero-story .hero-buttons{gap:10px;margin-top:22px;padding-bottom:6px}
+ .hero-story .hero-buttons .btn{flex:1 1 130px;max-width:190px;justify-content:center;padding:13px 14px}
+ .header{padding-inline:14px}
+ .header-actions{gap:8px}
+ .language{font-size:11px}
  .service-ribbon{font-size:10px;white-space:normal;gap:12px}.category-card h3,html[lang=te] .category-card h3{font-size:21px}.trust-points{grid-template-columns:1fr}.trust-points span{font-size:14px}.source-links{font-size:13px}.extra-service-groups a{font-size:13px;padding:12px}.filters button{font-size:13px;min-height:44px}.category-card summary,.category-card .text-link{font-size:14px}
  .detail-main .document-items li{font-size:16px}.detail-main .document-note{font-size:14px}.checklist-source{font-size:12px}.mobile-quick>a,.mobile-quick>button{font-size:12px;min-height:48px}.footer{padding-bottom:110px}.footer-bottom{font-size:13px}.footer-disclaimer{font-size:13px}
 }

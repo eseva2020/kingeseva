@@ -30,19 +30,21 @@ export function NotificationDetails({item,lang,business}:{item:Update;lang:Lang;
  }
  const date=(value:string|null)=>value&&!Number.isNaN(Date.parse(value))?new Date(value).toLocaleDateString(lang==='te'?'te-IN':'en-IN'):t('Not provided','ఇవ్వలేదు');
  const requestUrl=(()=>{try{
-   const url=new URL(business.customerPortalUrl||'');
-   if(!['http:','https:'].includes(url.protocol))return '/apply';
+   const envUrl=(import.meta as unknown as {env?:Record<string,string|undefined>}).env?.VITE_CUSTOMER_PWA_URL;
+   const raw=(envUrl&&envUrl.trim())||business.customerPortalUrl||'https://app.kingeseva.in/?portal=customer';
+   const url=new URL(raw,'https://app.kingeseva.in');
+   if(!['http:','https:'].includes(url.protocol))return 'https://app.kingeseva.in/?portal=customer&intent=request';
    const isLocalHostTarget = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
    const isLocalEnv = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-   if (isLocalHostTarget && !isLocalEnv) return '/apply';
-   url.searchParams.set('portal','customer');
-   url.searchParams.set('intent','request');
-   url.searchParams.set('division','eseva');
-   if(item.category==='Government Jobs')url.searchParams.set('service','Government Job Online Applications');
-   url.searchParams.set('notification',item.id);
-   url.searchParams.set('notificationTitle',item.title.en);
-   return url.href;
- }catch{return '/apply';}})();
+   const finalUrl = (isLocalHostTarget && !isLocalEnv) ? new URL('https://app.kingeseva.in/?portal=customer') : url;
+   finalUrl.searchParams.set('portal','customer');
+   finalUrl.searchParams.set('intent','request');
+   finalUrl.searchParams.set('division','eseva');
+   if(item.category==='Government Jobs')finalUrl.searchParams.set('service','Government Job Online Applications');
+   finalUrl.searchParams.set('notification',item.id);
+   finalUrl.searchParams.set('notificationTitle',item.title.en);
+   return finalUrl.href;
+ }catch{return 'https://app.kingeseva.in/?portal=customer&intent=request';}})();
  const whatsappNumber=business.whatsappNumber.replace(/\D/g,'');
  const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hello KING e-Seva, I need assistance with: '+item.title[lang]+' (Notification '+item.id+')')}`;
  return <section className="section notification-detail">
